@@ -1,6 +1,10 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch.launch_context import LaunchContext
 
@@ -35,22 +39,11 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
     
-    blob_detector_node = Node(
-        package="racecar_behaviors",
-        executable="blob_detector",
-        name="blob_detector",
-        output="screen",
-        parameters=[{
-            "map_frame_id": f"{prefix}/map",
-            "frame_id": f"{prefix}/base_footprint",
-            "object_frame_id": f"{prefix}/object",
-        }],
-        remappings=[
-            ("/image", f"/{prefix}/camera/image_raw"),
-            ("/camera_info", f"/{prefix}/camera/camera_info"),
-            ("/scan", f"/{prefix}/scan"),
-            ("/object_detected", f"/{prefix}/object_detected"),
-        ],
+    blob_detection = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(get_package_share_directory("racecar_behaviors"), "blob_detection.launch.py")
+        ),
+        launch_arguments={"prefix": prefix}.items(),
     )
 
     mission_mode = Node(
@@ -62,7 +55,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_2"),
             ("/scan", f"/{prefix}/scan"),
-            ("/object_detected", f"/{prefix}/object_detected"),
         ],
     )
 
@@ -70,8 +62,8 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
     return [
         path_following_node,
         obstacle_detector_node,
-        blob_detector_node,
         mission_mode,
+        blob_detection,
     ]
 
 

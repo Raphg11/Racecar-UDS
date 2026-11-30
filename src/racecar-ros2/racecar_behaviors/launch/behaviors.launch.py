@@ -35,22 +35,42 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
     
+    blob_detector_node = Node(
+        package="racecar_behaviors",
+        executable="blob_detector",
+        name="blob_detector",
+        output="screen",
+        parameters=[{
+            "map_frame_id": f"{prefix}/map",
+            "frame_id": f"{prefix}/base_footprint",
+            "object_frame_id": f"{prefix}/object",
+        }],
+        remappings=[
+            ("/image", f"/{prefix}/camera/image_raw"),
+            ("/camera_info", f"/{prefix}/camera/camera_info"),
+            ("/scan", f"/{prefix}/scan"),
+            ("/object_detected", f"/{prefix}/object_detected"),
+        ],
+    )
+
     mission_mode = Node(
         package="racecar_behaviors",
         executable="mission",
         name="mission",
         output="screen",
-        parameters=[{"uturn_x": 13.5, "uturn_y" : 2.1}],
+        parameters=[{"uturn_x": 13.5, "uturn_y": 2.1}],
         remappings=[
-            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_5"),
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_2"),
             ("/scan", f"/{prefix}/scan"),
             ("/object_detected", f"/{prefix}/object_detected"),
         ],
     )
+
     # Return nodes
     return [
         path_following_node,
         obstacle_detector_node,
+        blob_detector_node,
         mission_mode,
     ]
 

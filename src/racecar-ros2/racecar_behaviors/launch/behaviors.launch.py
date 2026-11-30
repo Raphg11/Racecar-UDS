@@ -34,11 +34,24 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
             ("/scan", f"/{prefix}/scan"),
         ],
     )
-
+    
+    mission_mode = Node(
+        package="racecar_behaviors",
+        executable="mission",
+        name="mission",
+        output="screen",
+        parameters=[{"uturn_x": 13.5, "uturn_y" : 2.1}],
+        remappings=[
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_5"),
+            ("/scan", f"/{prefix}/scan"),
+            ("/object_detected", f"/{prefix}/object_detected"),
+        ],
+    )
     # Return nodes
     return [
         path_following_node,
         obstacle_detector_node,
+        mission_mode,
     ]
 
 

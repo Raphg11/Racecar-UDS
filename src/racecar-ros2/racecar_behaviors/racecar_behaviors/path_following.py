@@ -5,7 +5,9 @@ from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 import numpy as np
+import math
 from nav_msgs.msg import Odometry
+
 
 class PathFollowing(Node):
     def __init__(self):
@@ -20,18 +22,83 @@ class PathFollowing(Node):
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
         self.odom_sub = self.create_subscription(Odometry, 'odom', self.odom_callback, 1)
 
+        # paramètres ajoutés pour le comportement de suivi de chemin
+        self.min_speed = 0.25
+        self.k_att = 1.0
+        self.k_rep = 0.15
+        self.d_influence = 1.5
+        self.fov = math.radians(120)
+        self.angle_devant = math.radians(15)
+        self.slow_dist = 2.0
+        self.stop_dist = 0.8
+
     def scan_callback(self, msg):
         
         # Because the lidar is oriented backward on the racecar, 
         # if we want the middle value of the ranges to be forward:
         #l2 = len(msg.ranges)/2;
         #ranges = msg.ranges[l2:len(msg.ranges)] + msg.ranges[0:l2]
-        
+
+        force_x = self.k_att
+        force_y = 0.0
+        distance_devant = msg.range_max
+
+        for i in range(len(msg.ranges)):
+            distance = msg.ranges[i]
+
+            if math.isinf(distance) or math.isnan(distance):
+                continue
+            if distance < msg.range_min:
+                continue
+
+            angle = msg.angle_min + i * msg.angle_increment + math.pi
+            angle = math.atan2(math.sin(angle), math.cos(angle))
+
+            if abs(angle) <= self.angle_devant:
+                if distance < distance_devant:
+                    distance_devant = distance
+
+            if distance < self.d_influence and abs(angle) <= self.fov:
+                force = self.k_rep * (1.0 / distance - 1.0 / self.d_influence) / (distance * distance)
+                force = force * msg.angle_increment
+                force_x = force_x - force * math.cos(angle)
+                force_y = force_y - force * math.sin(angle)
+
+        if force_x > 0.0:
+            braquage = math.atan2(force_y, force_x)
+        else:
+            if force_y > 0.0:
+                braquage = self.max_steering
+            else:
+                braquage = -self.max_steering
+
+        if braquage > self.max_steering:
+            braquage = self.max_steering
+        if braquage < -self.max_steering:
+            braquage = -self.max_steering
+
+        if distance_devant <= self.stop_dist:
+            facteur_devant = 0.0
+        elif distance_devant >= self.slow_dist:
+            facteur_devant = 1.0
+        else:
+            facteur_devant = (distance_devant - self.stop_dist) / (self.slow_dist - self.stop_dist)
+
+        facteur_braquage = 1.0 - 0.5 * abs(braquage) / self.max_steering
+
+        vitesse = self.max_speed * facteur_devant * facteur_braquage
+
+        if vitesse < self.min_speed:
+            vitesse = self.min_speed
+        if vitesse > self.max_speed:
+            vitesse = self.max_speed
+
         twist = Twist()
-        twist.linear.x = float(self.max_speed)
-        twist.angular.z = 0.0
-           
+        twist.linear.x = vitesse
+        twist.angular.z = braquage
         self.cmd_vel_pub.publish(twist)
+        
+
 
     def odom_callback(self, msg):
         self.get_logger().info('Current speed: %f' % msg.twist.twist.linear.x)

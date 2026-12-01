@@ -76,7 +76,7 @@ class BackUp(Node):
             return
 
         arret_urgence = self.temps_urgence is not None and temps - self.temps_urgence < 0.3
-        bloque = arret_urgence or (devant < self.espace_bloque and abs(self.vitesse_mesuree) < 0.05)
+        bloque = arret_urgence
         if not bloque:
             self.debut_bloque = None
             return

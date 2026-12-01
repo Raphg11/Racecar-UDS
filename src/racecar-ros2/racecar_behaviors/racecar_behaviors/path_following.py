@@ -6,7 +6,7 @@ from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 import numpy as np
 import math
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import Odometry, Path
 from tf2_ros import Buffer, TransformListener
 from racecar_behaviors.behavior_utils import angle_normalise, position_robot
 
@@ -40,9 +40,41 @@ class PathFollowing(Node):
         self.depart_x = None
         self.depart_y = None
         self.aller = True
+        self.meilleure_distance = None
+        self.temps_progres = None
+        self.fin_evasion = None
+        self.duree_sans_progres = 20.0
+        self.duree_evasion = 6.0
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
+
+        self.chemin = []
+        self.distance_visee = 1.2
+        self.plan_sub = self.create_subscription(Path, 'plan', self.plan_callback, 1)
+
+    def plan_callback(self, msg):
+        self.chemin = [(p.pose.position.x, p.pose.position.y) for p in msg.poses]
+
+    def point_vise(self, x, y):
+        if len(self.chemin) < 2:
+            return None
+        proche = 0
+        distance_min = math.inf
+        for k in range(len(self.chemin)):
+            d = math.hypot(self.chemin[k][0] - x, self.chemin[k][1] - y)
+            if d < distance_min:
+                distance_min = d
+                proche = k
+        if distance_min > 2.0:
+            return None
+        parcouru = 0.0
+        k = proche
+        while k + 1 < len(self.chemin) and parcouru < self.distance_visee:
+            parcouru = parcouru + math.hypot(self.chemin[k + 1][0] - self.chemin[k][0],
+                                             self.chemin[k + 1][1] - self.chemin[k][1])
+            k = k + 1
+        return self.chemin[k]
 
     def scan_callback(self, msg):
         
@@ -53,6 +85,7 @@ class PathFollowing(Node):
 
         force_x = self.k_att
         force_y = 0.0
+        cote_du_but = 0.0
 
         robot = position_robot(self.tf_buffer)
         if robot is not None:
@@ -62,14 +95,39 @@ class PathFollowing(Node):
                 self.depart_y = y
             if self.aller and math.hypot(x - self.but_demi_tour_x, y - self.but_demi_tour_y) < self.rayon_but:
                 self.aller = False
+                self.meilleure_distance = None
             if self.aller:
                 but_x, but_y = self.but_demi_tour_x, self.but_demi_tour_y
             else:
                 but_x, but_y = self.depart_x, self.depart_y
-            angle_but = angle_normalise(math.atan2(but_y - y, but_x - x) - cap)
-            if abs(angle_but) > math.radians(60):
-                force_x = self.k_att * math.cos(angle_but)
-                force_y = self.k_att * math.sin(angle_but)
+
+            temps = msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
+            distance_but = math.hypot(but_x - x, but_y - y)
+            if self.meilleure_distance is None or distance_but < self.meilleure_distance - 0.3:
+                self.meilleure_distance = distance_but
+                self.temps_progres = temps
+            if temps - self.temps_progres > self.duree_sans_progres:
+                self.fin_evasion = temps + self.duree_evasion
+                self.meilleure_distance = None
+                self.get_logger().info('Pas de progres vers le but : evasion')
+            en_evasion = self.fin_evasion is not None and temps < self.fin_evasion
+
+            point = self.point_vise(x, y)
+            if point is not None:
+                angle_point = angle_normalise(math.atan2(point[1] - y, point[0] - x) - cap)
+                force_x = self.k_att * math.cos(angle_point)
+                force_y = self.k_att * math.sin(angle_point)
+                if abs(angle_point) > math.radians(20):
+                    cote_du_but = math.copysign(1.0, angle_point)
+            else:
+                angle_but = angle_normalise(math.atan2(but_y - y, but_x - x) - cap)
+                if en_evasion:
+                    angle_but = 0.0
+                if abs(angle_but) > math.radians(20):
+                    cote_du_but = math.copysign(1.0, angle_but)
+                if abs(angle_but) > math.radians(45):
+                    force_x = self.k_att * math.cos(angle_but)
+                    force_y = self.k_att * math.sin(angle_but)
         distance_devant = msg.range_max
         espace_avant_gauche = 0.0
         espace_avant_droite = 0.0
@@ -110,7 +168,9 @@ class PathFollowing(Node):
                 braquage = -self.max_steering
 
         if distance_devant < self.slow_dist and abs(braquage) < self.max_steering / 2:
-            if espace_avant_gauche >= espace_avant_droite:
+            if cote_du_but != 0.0:
+                braquage = cote_du_but * self.max_steering
+            elif espace_avant_gauche >= espace_avant_droite:
                 braquage = self.max_steering
             else:
                 braquage = -self.max_steering

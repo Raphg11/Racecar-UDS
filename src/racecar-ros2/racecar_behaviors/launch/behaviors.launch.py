@@ -29,6 +29,14 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
 
+    goal_planner_node = Node(
+        package="racecar_behaviors",
+        executable="goal_planner",
+        name="goal_planner",
+        output="screen",
+        parameters=[{"uturn_x": 13.5, "uturn_y": 2.1}],
+    )
+
     blob_approach_node = Node(
         package="racecar_behaviors",
         executable="blob_approach",
@@ -110,6 +118,7 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         back_up_node,
         blob_approach_node,
         path_following_node,
+        goal_planner_node,
         blob_detection,
     ]
 

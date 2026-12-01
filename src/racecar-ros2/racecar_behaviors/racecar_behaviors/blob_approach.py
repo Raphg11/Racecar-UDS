@@ -23,6 +23,9 @@ class BlobApproach(Node):
         self.vitesse = 0.3
         self.max_steering = 0.37
         self.tolerance_cap = math.radians(25)
+        self.distance_recul_fin = 1.6
+        self.duree_max_approche = 25.0
+        self.duree_max_realignement = 12.0
 
         self.phase = 'INACTIF'
         self.debris_vus = []
@@ -31,6 +34,8 @@ class BlobApproach(Node):
         self.cap_avant_debris = 0.0
         self.sens = 1.0
         self.marche_avant = True
+        self.recule = False
+        self.debut_phase = None
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -83,22 +88,39 @@ class BlobApproach(Node):
                 return
             self.phase = 'APPROCHE'
             self.cap_avant_debris = cap
+            self.recule = False
+            self.debut_phase = self.temps
             self.get_logger().info('Debris detecte')
 
         if self.phase == 'APPROCHE':
             if debris is None:
-                self.phase = 'INACTIF'
+                if self.temps_detection is None or self.temps - self.temps_detection > 1.0:
+                    self.phase = 'INACTIF'
+                    return
+                self.commander(0.0, 0.0)
                 return
 
             distance = math.hypot(debris[0], debris[1])
             angle = math.atan2(debris[1], debris[0])
+
+            if self.temps - self.debut_phase > self.duree_max_approche:
+                self.debris_vus.append(self.debris_dans_carte(robot, debris))
+                self.phase = 'INACTIF'
+                self.get_logger().info('Debris impossible a centrer : abandon')
+                return
+
+            devant, derriere = espace_devant_derriere(msg)
+            if distance < self.distance_trop_proche:
+                self.recule = True
+            if self.recule and (distance > self.distance_recul_fin or derriere < 0.5):
+                self.recule = False
 
             if distance < self.distance_photo and abs(angle) < self.tolerance_centrage:
                 self.debris_vus.append(self.debris_dans_carte(robot, debris))
                 self.debut_photo = self.temps
                 self.phase = 'PHOTO'
                 self.get_logger().info('Photo du debris %d' % len(self.debris_vus))
-            elif distance < self.distance_trop_proche:
+            elif self.recule:
                 self.commander(-self.vitesse, -angle)
                 return
             else:
@@ -114,12 +136,17 @@ class BlobApproach(Node):
                 else:
                     self.sens = -1.0
                 self.marche_avant = True
+                self.debut_phase = self.temps
                 self.phase = 'REALIGNEMENT'
             return
 
         if self.phase == 'REALIGNEMENT':
             if abs(angle_normalise(self.cap_avant_debris - cap)) < self.tolerance_cap:
                 self.phase = 'INACTIF'
+                return
+            if self.temps - self.debut_phase > self.duree_max_realignement:
+                self.phase = 'INACTIF'
+                self.get_logger().info('Realignement trop long : le suivi de piste reprend')
                 return
             devant, derriere = espace_devant_derriere(msg)
             self.marche_avant, vitesse, braquage = manoeuvre(self.marche_avant, self.sens, devant, derriere)

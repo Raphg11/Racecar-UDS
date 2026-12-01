@@ -14,7 +14,7 @@ class UTurn(Node):
         super().__init__('u_turn')
         self.point_x = float(self.declare_parameter('uturn_x', 13.5).value)
         self.point_y = float(self.declare_parameter('uturn_y', 2.1).value)
-        self.rayon = 1.2
+        self.rayon = 1.5
         self.tolerance_cap = math.radians(25)
 
         self.actif = False

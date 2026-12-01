@@ -15,6 +15,7 @@ class ObstacleDetector(Node):
         self.rear_stop_dist = float(self.declare_parameter('rear_stop_dist', 0.75).value)
         self.half_width = float(self.declare_parameter('half_width', 0.25).value)
         self.lidar_to_rear = float(self.declare_parameter('lidar_to_rear', 0.40).value)
+        self.side_width = float(self.declare_parameter('side_width', 0.22).value)
         self.request_timeout = float(self.declare_parameter('request_timeout', 0.5).value)
 
         self.odom_speed = 0.0
@@ -51,6 +52,7 @@ class ObstacleDetector(Node):
     def scan_callback(self, msg):
         front_blocked = False
         rear_blocked = False
+        side_blocked = False
 
         for i in range(len(msg.ranges)):
             distance = msg.ranges[i]
@@ -65,6 +67,9 @@ class ObstacleDetector(Node):
 
             x = distance * math.cos(angle)
             y = distance * math.sin(angle)
+
+            if x < 0.0 and -x < self.lidar_to_rear and abs(y) < self.side_width:
+                side_blocked = True
 
             if abs(y) > self.half_width:
                 continue
@@ -81,7 +86,7 @@ class ObstacleDetector(Node):
         moving_forward = speed > 0.01 or self.odom_speed > 0.05
         moving_backward = speed < -0.01 or self.odom_speed < -0.05
 
-        if (moving_forward and front_blocked) or (moving_backward and rear_blocked):
+        if (moving_forward and (front_blocked or side_blocked)) or (moving_backward and rear_blocked):
             twist = Twist()
             self.cmd_vel_pub.publish(twist)
             self.get_logger().info('Obstacle detected! Stop!', throttle_duration_sec=1.0)

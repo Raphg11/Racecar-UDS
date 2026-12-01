@@ -13,7 +13,7 @@ class BackUp(Node):
     def __init__(self):
         super().__init__('back_up')
         self.espace_bloque = 0.9
-        self.duree_bloque = 2.0
+        self.duree_bloque = 1.0
         self.duree_recul = 1.5
         self.vitesse = 0.3
         self.max_steering = 0.37
@@ -22,10 +22,21 @@ class BackUp(Node):
         self.debut_bloque = None
         self.debut_recul = None
         self.braquage = 0.0
+        self.braquage_voulu = 0.0
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
         self.odom_sub = self.create_subscription(Odometry, 'odom', self.odom_callback, 1)
+        self.suivi_sub = self.create_subscription(Twist, 'cmd_vel_suivi', self.suivi_callback, 1)
+        self.urgence_sub = self.create_subscription(Twist, 'cmd_vel_urgence', self.urgence_callback, 1)
+        self.temps = None
+        self.temps_urgence = None
+
+    def urgence_callback(self, msg):
+        self.temps_urgence = self.temps
+
+    def suivi_callback(self, msg):
+        self.braquage_voulu = msg.angular.z
 
     def odom_callback(self, msg):
         self.vitesse_mesuree = msg.twist.twist.linear.x
@@ -50,6 +61,7 @@ class BackUp(Node):
 
     def scan_callback(self, msg):
         temps = temps_du_scan(msg)
+        self.temps = temps
         devant, derriere = espace_devant_derriere(msg)
 
         if self.debut_recul is not None:
@@ -63,7 +75,8 @@ class BackUp(Node):
             self.cmd_vel_pub.publish(twist)
             return
 
-        bloque = devant < self.espace_bloque and abs(self.vitesse_mesuree) < 0.05
+        arret_urgence = self.temps_urgence is not None and temps - self.temps_urgence < 0.3
+        bloque = arret_urgence or (devant < self.espace_bloque and abs(self.vitesse_mesuree) < 0.05)
         if not bloque:
             self.debut_bloque = None
             return
@@ -73,7 +86,11 @@ class BackUp(Node):
             return
 
         if temps - self.debut_bloque > self.duree_bloque:
-            self.braquage = -self.cote_le_plus_libre(msg) * self.max_steering
+            if abs(self.braquage_voulu) > 0.05:
+                sens = math.copysign(1.0, self.braquage_voulu)
+            else:
+                sens = self.cote_le_plus_libre(msg)
+            self.braquage = -sens * self.max_steering
             self.debut_recul = temps
             self.get_logger().info('Bloque devant un obstacle : recul')
 

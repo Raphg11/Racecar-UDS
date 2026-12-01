@@ -49,6 +49,8 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_4"),
             ("/scan", f"/{prefix}/scan"),
             ("/odom", f"/{prefix}/odom/filtered"),
+            ("/cmd_vel_suivi", f"/{prefix}/cmd_vel_abtr_6"),
+            ("/cmd_vel_urgence", f"/{prefix}/cmd_vel_abtr_1"),
         ],
     )
 

@@ -72,8 +72,8 @@ class GoalPlanner(Node):
         self.marge_robot = 0.35
         self.cout_proche_mur = 3.0
         self.rayon_but = 1.5
-        self.ecart_max = 1.0
-        self.periode_replanif = 10.0
+        self.ecart_max = 0.6
+        self.periode_replanif = 5.0
 
         self.cout = None
         self.origine_x = 0.0

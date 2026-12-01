@@ -42,6 +42,7 @@ class UTurn(Node):
                 self.actif = True
                 self.cap_vise = angle_normalise(cap + math.pi)
                 self.marche_avant = True
+                self.nb_manoeuvres = 1
                 self.get_logger().info('Demi-tour')
             else:
                 return
@@ -50,11 +51,14 @@ class UTurn(Node):
         if abs(erreur) < self.tolerance_cap:
             self.actif = False
             self.termine = True
-            self.get_logger().info('Demi-tour termine')
+            self.get_logger().info('Demi-tour termine en %d manoeuvres' % self.nb_manoeuvres)
             return
 
         devant, derriere = espace_devant_derriere(msg)
+        avant = self.marche_avant
         self.marche_avant, vitesse, braquage = manoeuvre(self.marche_avant, 1.0, devant, derriere)
+        if self.marche_avant != avant:
+            self.nb_manoeuvres = self.nb_manoeuvres + 1
 
         twist = Twist()
         twist.linear.x = vitesse

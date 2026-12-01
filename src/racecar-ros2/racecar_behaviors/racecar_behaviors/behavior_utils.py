@@ -28,7 +28,7 @@ def position_debris(tf_buffer):
     return t.transform.translation.x, t.transform.translation.y
 
 
-def espace_devant_derriere(msg, demi_largeur=0.3, lidar_vers_arriere=0.4):
+def espace_devant_derriere(msg, demi_largeur=0.3, lidar_vers_arriere=0.25):
     devant = 99.0
     derriere = 99.0
     for i in range(len(msg.ranges)):
@@ -47,7 +47,7 @@ def espace_devant_derriere(msg, demi_largeur=0.3, lidar_vers_arriere=0.4):
     return devant, derriere
 
 
-def manoeuvre(marche_avant, sens, devant, derriere, espace=0.9, vitesse=0.3, max_steering=0.37):
+def manoeuvre(marche_avant, sens, devant, derriere, espace=0.85, vitesse=0.3, max_steering=0.37):
     if marche_avant and devant < espace:
         marche_avant = False
     elif not marche_avant and derriere < espace:

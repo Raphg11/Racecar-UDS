@@ -23,6 +23,8 @@ class BlobApproach(Node):
         self.vitesse = 0.3
         self.max_steering = 0.37
         self.tolerance_cap = math.radians(25)
+        self.fraicheur_detection = 1.5
+        self.tolerance_perte = 2.5
         self.distance_recul_fin = 1.6
         self.duree_max_approche = 25.0
         self.duree_max_realignement = 12.0
@@ -56,7 +58,7 @@ class BlobApproach(Node):
         self.cmd_vel_pub.publish(twist)
 
     def debris_visible(self):
-        if self.temps_detection is None or self.temps - self.temps_detection > 0.5:
+        if self.temps_detection is None or self.temps - self.temps_detection > self.fraicheur_detection:
             return None
         return position_debris(self.tf_buffer)
 
@@ -94,7 +96,7 @@ class BlobApproach(Node):
 
         if self.phase == 'APPROCHE':
             if debris is None:
-                if self.temps_detection is None or self.temps - self.temps_detection > 1.0:
+                if self.temps_detection is None or self.temps - self.temps_detection > self.tolerance_perte:
                     self.phase = 'INACTIF'
                     return
                 self.commander(0.0, 0.0)

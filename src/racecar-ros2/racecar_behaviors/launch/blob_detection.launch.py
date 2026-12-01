@@ -44,7 +44,7 @@ def launch_setup(context, *args, **kwargs):
         remappings=[('image', 'raspicam_node/image'), ('camera_info', 'racecar/camera_info'),
                     ('depth', 'raspicam_node/depth_registered')],
         parameters=[{'map_frame_id': 'racecar/odom/filtered', 'frame_id': 'racecar/base_footprint',
-                     'object_frame_id': 'racecar/object', 'color_hue': 160,
+                     'object_frame_id': 'racecar/object', 'color_hue': 120,
                      'min_area': int(LaunchConfiguration('min_area').perform(context))}]
     )
 

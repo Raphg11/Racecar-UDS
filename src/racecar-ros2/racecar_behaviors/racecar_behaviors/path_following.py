@@ -42,6 +42,8 @@ class PathFollowing(Node):
         force_x = self.k_att
         force_y = 0.0
         distance_devant = msg.range_max
+        espace_avant_gauche = 0.0
+        espace_avant_droite = 0.0
 
         for i in range(len(msg.ranges)):
             distance = msg.ranges[i]
@@ -58,6 +60,12 @@ class PathFollowing(Node):
                 if distance < distance_devant:
                     distance_devant = distance
 
+            distance_limitee = min(distance, self.slow_dist)
+            if math.radians(15) < angle <= math.radians(60):
+                espace_avant_gauche = espace_avant_gauche + distance_limitee
+            if math.radians(-60) <= angle < math.radians(-15):
+                espace_avant_droite = espace_avant_droite + distance_limitee
+
             if distance < self.d_influence and abs(angle) <= self.fov:
                 force = self.k_rep * (1.0 / distance - 1.0 / self.d_influence) / (distance * distance)
                 force = force * msg.angle_increment
@@ -68,6 +76,12 @@ class PathFollowing(Node):
             braquage = math.atan2(force_y, force_x)
         else:
             if force_y > 0.0:
+                braquage = self.max_steering
+            else:
+                braquage = -self.max_steering
+
+        if distance_devant < self.slow_dist and abs(braquage) < self.max_steering / 2:
+            if espace_avant_gauche >= espace_avant_droite:
                 braquage = self.max_steering
             else:
                 braquage = -self.max_steering

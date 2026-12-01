@@ -12,6 +12,7 @@ from launch.launch_context import LaunchContext
 def launch_setup(context: LaunchContext, *args, **kwargs):
     # Declare launch arguments
     prefix = LaunchConfiguration("prefix").perform(context)
+    min_area = LaunchConfiguration("min_area").perform(context)
     # problematique = LaunchConfiguration("problematique").perform(context)  # NOTE: Unused.
     # navigation = LaunchConfiguration("navigation").perform(context)  # NOTE: Unused.
 
@@ -28,6 +29,40 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
 
+    blob_approach_node = Node(
+        package="racecar_behaviors",
+        executable="blob_approach",
+        name="blob_approach",
+        output="screen",
+        remappings=[
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_4"),
+            ("/scan", f"/{prefix}/scan"),
+        ],
+    )
+
+    u_turn_node = Node(
+        package="racecar_behaviors",
+        executable="u_turn",
+        name="u_turn",
+        output="screen",
+        parameters=[{"uturn_x": 13.5, "uturn_y": 2.1}],
+        remappings=[
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_3"),
+            ("/scan", f"/{prefix}/scan"),
+        ],
+    )
+
+    final_stop_node = Node(
+        package="racecar_behaviors",
+        executable="final_stop",
+        name="final_stop",
+        output="screen",
+        remappings=[
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_2"),
+            ("/scan", f"/{prefix}/scan"),
+        ],
+    )
+
     obstacle_detector_node = Node(
         package="racecar_behaviors",
         executable="obstacle_detector",
@@ -36,33 +71,30 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_1"),
             ("/scan", f"/{prefix}/scan"),
+            ("/odom", f"/{prefix}/odom/filtered"),
+            ("/cmd_vel_abtr_2", f"/{prefix}/cmd_vel_abtr_2"),
+            ("/cmd_vel_abtr_3", f"/{prefix}/cmd_vel_abtr_3"),
+            ("/cmd_vel_abtr_4", f"/{prefix}/cmd_vel_abtr_4"),
+            ("/cmd_vel_abtr_5", f"/{prefix}/cmd_vel_abtr_5"),
+            ("/cmd_vel_abtr_6", f"/{prefix}/cmd_vel_abtr_6"),
+            ("/cmd_vel_abtr_7", f"/{prefix}/cmd_vel_abtr_7"),
         ],
     )
-    
+
     blob_detection = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(get_package_share_directory("racecar_behaviors"), "blob_detection.launch.py")
         ),
-        launch_arguments={"prefix": prefix}.items(),
+        launch_arguments={"prefix": prefix, "min_area": min_area}.items(),
     )
 
-    mission_mode = Node(
-        package="racecar_behaviors",
-        executable="mission",
-        name="mission",
-        output="screen",
-        parameters=[{"uturn_x": 13.5, "uturn_y": 2.1}],
-        remappings=[
-            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_2"),
-            ("/scan", f"/{prefix}/scan"),
-        ],
-    )
-
-    # Return nodes
+    # Priorites : 0 manette, 1 arret d'urgence, 2 arret final, 3 demi-tour, 4 debris, 5 suivi de piste
     return [
-        path_following_node,
         obstacle_detector_node,
-        mission_mode,
+        final_stop_node,
+        u_turn_node,
+        blob_approach_node,
+        path_following_node,
         blob_detection,
     ]
 
@@ -88,6 +120,7 @@ def generate_launch_description():
             prefix_arg,
             problematique_arg,
             navigation_arg,
+            DeclareLaunchArgument("min_area", default_value="40"),
             OpaqueFunction(function=launch_setup),
         ]
     )

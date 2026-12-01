@@ -1,0 +1,137 @@
+#!/usr/bin/env python
+
+import math
+import rclpy
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+from sensor_msgs.msg import LaserScan
+from std_msgs.msg import String
+from tf2_ros import Buffer, TransformListener
+from racecar_behaviors.behavior_utils import (angle_normalise, temps_du_scan, position_robot,
+                                              position_debris, espace_devant_derriere, manoeuvre)
+
+
+class BlobApproach(Node):
+    def __init__(self):
+        super().__init__('blob_approach')
+        self.distance_detection = 3.0
+        self.distance_photo = 1.8
+        self.distance_trop_proche = 1.0
+        self.tolerance_centrage = math.radians(5)
+        self.duree_photo = 5.5
+        self.meme_debris = 1.0
+        self.vitesse = 0.3
+        self.max_steering = 0.37
+        self.tolerance_cap = math.radians(25)
+
+        self.phase = 'INACTIF'
+        self.debris_vus = []
+        self.temps_detection = None
+        self.debut_photo = None
+        self.cap_avant_debris = 0.0
+        self.sens = 1.0
+        self.marche_avant = True
+
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
+
+        self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
+        self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
+        self.objet_sub = self.create_subscription(String, 'object_detected', self.objet_callback, 10)
+        self.temps = None
+
+    def objet_callback(self, msg):
+        self.temps_detection = self.temps
+
+    def commander(self, vitesse, braquage):
+        braquage = max(-self.max_steering, min(self.max_steering, braquage))
+        twist = Twist()
+        twist.linear.x = float(vitesse)
+        twist.angular.z = float(braquage)
+        self.cmd_vel_pub.publish(twist)
+
+    def debris_visible(self):
+        if self.temps_detection is None or self.temps - self.temps_detection > 0.5:
+            return None
+        return position_debris(self.tf_buffer)
+
+    def debris_dans_carte(self, robot, debris):
+        x, y, cap = robot
+        dx, dy = debris
+        return x + math.cos(cap) * dx - math.sin(cap) * dy, y + math.sin(cap) * dx + math.cos(cap) * dy
+
+    def deja_vu(self, position):
+        for vu in self.debris_vus:
+            if math.hypot(position[0] - vu[0], position[1] - vu[1]) < self.meme_debris:
+                return True
+        return False
+
+    def scan_callback(self, msg):
+        self.temps = temps_du_scan(msg)
+        robot = position_robot(self.tf_buffer)
+        if robot is None:
+            return
+        cap = robot[2]
+        debris = self.debris_visible()
+
+        if self.phase == 'INACTIF':
+            if debris is None:
+                return
+            if math.hypot(debris[0], debris[1]) > self.distance_detection:
+                return
+            if self.deja_vu(self.debris_dans_carte(robot, debris)):
+                return
+            self.phase = 'APPROCHE'
+            self.cap_avant_debris = cap
+            self.get_logger().info('Debris detecte')
+
+        if self.phase == 'APPROCHE':
+            if debris is None:
+                self.phase = 'INACTIF'
+                return
+
+            distance = math.hypot(debris[0], debris[1])
+            angle = math.atan2(debris[1], debris[0])
+
+            if distance < self.distance_photo and abs(angle) < self.tolerance_centrage:
+                self.debris_vus.append(self.debris_dans_carte(robot, debris))
+                self.debut_photo = self.temps
+                self.phase = 'PHOTO'
+                self.get_logger().info('Photo du debris %d' % len(self.debris_vus))
+            elif distance < self.distance_trop_proche:
+                self.commander(-self.vitesse, -angle)
+                return
+            else:
+                self.commander(self.vitesse, angle)
+                return
+
+        if self.phase == 'PHOTO':
+            self.commander(0.0, 0.0)
+            if self.temps - self.debut_photo >= self.duree_photo:
+                ecart = angle_normalise(self.cap_avant_debris - cap)
+                if ecart > 0.0:
+                    self.sens = 1.0
+                else:
+                    self.sens = -1.0
+                self.marche_avant = True
+                self.phase = 'REALIGNEMENT'
+            return
+
+        if self.phase == 'REALIGNEMENT':
+            if abs(angle_normalise(self.cap_avant_debris - cap)) < self.tolerance_cap:
+                self.phase = 'INACTIF'
+                return
+            devant, derriere = espace_devant_derriere(msg)
+            self.marche_avant, vitesse, braquage = manoeuvre(self.marche_avant, self.sens, devant, derriere)
+            self.commander(vitesse, braquage)
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    blob_approach = BlobApproach()
+    rclpy.spin(blob_approach)
+    rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

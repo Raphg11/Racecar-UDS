@@ -34,7 +34,8 @@ setup(
             'path_following = racecar_behaviors.path_following:main',
             'u_turn = racecar_behaviors.u_turn:main',
             'u_turn_goal = racecar_behaviors.u_turn_goal:main',
-            'mission = racecar_behaviors.mission:main',
+            'blob_approach = racecar_behaviors.blob_approach:main',
+            'final_stop = racecar_behaviors.final_stop:main',
 
         ],
     },

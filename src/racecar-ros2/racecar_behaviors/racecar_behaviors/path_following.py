@@ -51,6 +51,7 @@ class PathFollowing(Node):
 
         self.chemin = []
         self.distance_visee = 1.2
+        self.k_att_chemin = 2.5
         self.plan_sub = self.create_subscription(Path, 'plan', self.plan_callback, 1)
 
     def plan_callback(self, msg):
@@ -115,8 +116,8 @@ class PathFollowing(Node):
             point = self.point_vise(x, y)
             if point is not None:
                 angle_point = angle_normalise(math.atan2(point[1] - y, point[0] - x) - cap)
-                force_x = self.k_att * math.cos(angle_point)
-                force_y = self.k_att * math.sin(angle_point)
+                force_x = self.k_att_chemin * math.cos(angle_point)
+                force_y = self.k_att_chemin * math.sin(angle_point)
                 if abs(angle_point) > math.radians(20):
                     cote_du_but = math.copysign(1.0, angle_point)
             else:

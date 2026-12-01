@@ -7,6 +7,8 @@ from sensor_msgs.msg import LaserScan
 import numpy as np
 import math
 from nav_msgs.msg import Odometry
+from tf2_ros import Buffer, TransformListener
+from racecar_behaviors.behavior_utils import angle_normalise, position_robot
 
 
 class PathFollowing(Node):
@@ -32,6 +34,16 @@ class PathFollowing(Node):
         self.slow_dist = 2.0
         self.stop_dist = 0.8
 
+        self.but_demi_tour_x = float(self.declare_parameter('uturn_x', 13.5).value)
+        self.but_demi_tour_y = float(self.declare_parameter('uturn_y', 2.1).value)
+        self.rayon_but = 1.5
+        self.depart_x = None
+        self.depart_y = None
+        self.aller = True
+
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
+
     def scan_callback(self, msg):
         
         # Because the lidar is oriented backward on the racecar, 
@@ -41,6 +53,23 @@ class PathFollowing(Node):
 
         force_x = self.k_att
         force_y = 0.0
+
+        robot = position_robot(self.tf_buffer)
+        if robot is not None:
+            x, y, cap = robot
+            if self.depart_x is None:
+                self.depart_x = x
+                self.depart_y = y
+            if self.aller and math.hypot(x - self.but_demi_tour_x, y - self.but_demi_tour_y) < self.rayon_but:
+                self.aller = False
+            if self.aller:
+                but_x, but_y = self.but_demi_tour_x, self.but_demi_tour_y
+            else:
+                but_x, but_y = self.depart_x, self.depart_y
+            angle_but = angle_normalise(math.atan2(but_y - y, but_x - x) - cap)
+            if abs(angle_but) > math.radians(60):
+                force_x = self.k_att * math.cos(angle_but)
+                force_y = self.k_att * math.sin(angle_but)
         distance_devant = msg.range_max
         espace_avant_gauche = 0.0
         espace_avant_droite = 0.0

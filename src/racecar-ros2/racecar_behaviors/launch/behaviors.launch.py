@@ -21,9 +21,9 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         executable="path_following",
         name="path_following",
         output="screen",
-        parameters=[{"max_speed": 1}],
+        parameters=[{"max_speed": 1, "uturn_x": 13.5, "uturn_y": 2.1}],
         remappings=[
-            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_5"),
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_6"),
             ("/scan", f"/{prefix}/scan"),
             ("/odom", f"/{prefix}/odom/filtered"),
         ],
@@ -35,8 +35,20 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         name="blob_approach",
         output="screen",
         remappings=[
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_5"),
+            ("/scan", f"/{prefix}/scan"),
+        ],
+    )
+
+    back_up_node = Node(
+        package="racecar_behaviors",
+        executable="back_up",
+        name="back_up",
+        output="screen",
+        remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_4"),
             ("/scan", f"/{prefix}/scan"),
+            ("/odom", f"/{prefix}/odom/filtered"),
         ],
     )
 
@@ -88,11 +100,12 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         launch_arguments={"prefix": prefix, "min_area": min_area}.items(),
     )
 
-    # Priorites : 0 manette, 1 arret d'urgence, 2 arret final, 3 demi-tour, 4 debris, 5 suivi de piste
+    # Priorites : 0 manette, 1 arret d'urgence, 2 arret final, 3 demi-tour, 4 recul, 5 debris, 6 suivi de piste
     return [
         obstacle_detector_node,
         final_stop_node,
         u_turn_node,
+        back_up_node,
         blob_approach_node,
         path_following_node,
         blob_detection,

@@ -36,6 +36,7 @@ setup(
             'u_turn_goal = racecar_behaviors.u_turn_goal:main',
             'blob_approach = racecar_behaviors.blob_approach:main',
             'final_stop = racecar_behaviors.final_stop:main',
+            'back_up = racecar_behaviors.back_up:main',
 
         ],
     },

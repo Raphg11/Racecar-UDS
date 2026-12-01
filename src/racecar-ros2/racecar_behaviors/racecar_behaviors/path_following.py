@@ -87,6 +87,9 @@ class PathFollowing(Node):
         force_x = self.k_att
         force_y = 0.0
         cote_du_but = 0.0
+        suit_chemin = False
+        repulsion_x = 0.0
+        repulsion_y = 0.0
 
         robot = position_robot(self.tf_buffer)
         if robot is not None:
@@ -115,6 +118,7 @@ class PathFollowing(Node):
 
             point = self.point_vise(x, y)
             if point is not None:
+                suit_chemin = True
                 angle_point = angle_normalise(math.atan2(point[1] - y, point[0] - x) - cap)
                 force_x = self.k_att_chemin * math.cos(angle_point)
                 force_y = self.k_att_chemin * math.sin(angle_point)
@@ -157,8 +161,17 @@ class PathFollowing(Node):
             if distance < self.d_influence and abs(angle) <= self.fov:
                 force = self.k_rep * (1.0 / distance - 1.0 / self.d_influence) / (distance * distance)
                 force = force * msg.angle_increment
-                force_x = force_x - force * math.cos(angle)
-                force_y = force_y - force * math.sin(angle)
+                repulsion_x = repulsion_x - force * math.cos(angle)
+                repulsion_y = repulsion_y - force * math.sin(angle)
+
+        if suit_chemin:
+            norme = math.hypot(repulsion_x, repulsion_y)
+            limite = 0.6 * self.k_att_chemin
+            if norme > limite:
+                repulsion_x = repulsion_x * limite / norme
+                repulsion_y = repulsion_y * limite / norme
+        force_x = force_x + repulsion_x
+        force_y = force_y + repulsion_y
 
         if force_x > 0.0:
             braquage = math.atan2(force_y, force_x)

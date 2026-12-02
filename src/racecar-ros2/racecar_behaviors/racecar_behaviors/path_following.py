@@ -18,7 +18,7 @@ class PathFollowing(Node):
         self.distance = self.declare_parameter('distance', 0.7).value
         self.distance_short = self.declare_parameter('distance_short', 0.45).value
         self.max_speed = self.declare_parameter('max_speed', 1).value
-        self.max_steering = self.declare_parameter('max_steering', 0.37).value
+        self.max_steering = self.declare_parameter('max_steering', 0.52).value
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)

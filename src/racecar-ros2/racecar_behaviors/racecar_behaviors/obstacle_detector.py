@@ -11,8 +11,8 @@ from nav_msgs.msg import Odometry
 class ObstacleDetector(Node):
     def __init__(self):
         super().__init__('obstacle_detector')
-        self.front_stop_dist = float(self.declare_parameter('front_stop_dist', 0.75).value)
-        self.rear_stop_dist = float(self.declare_parameter('rear_stop_dist', 0.75).value)
+        self.front_stop_dist = float(self.declare_parameter('front_stop_dist', 0.45).value)
+        self.rear_stop_dist = float(self.declare_parameter('rear_stop_dist', 0.45).value)
         self.half_width = float(self.declare_parameter('half_width', 0.25).value)
         self.lidar_to_rear = float(self.declare_parameter('lidar_to_rear', 0.25).value)
         self.side_width = float(self.declare_parameter('side_width', 0.22).value)

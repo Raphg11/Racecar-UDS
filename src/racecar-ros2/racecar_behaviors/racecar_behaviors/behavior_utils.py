@@ -47,7 +47,7 @@ def espace_devant_derriere(msg, demi_largeur=0.3, lidar_vers_arriere=0.25):
     return devant, derriere
 
 
-def manoeuvre(marche_avant, sens, devant, derriere, espace=0.85, vitesse=0.3, max_steering=0.37):
+def manoeuvre(marche_avant, sens, devant, derriere, espace=0.55, vitesse=0.45, max_steering=0.52):
     if marche_avant and devant < espace:
         marche_avant = False
     elif not marche_avant and derriere < espace:

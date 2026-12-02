@@ -16,7 +16,7 @@ class BackUp(Node):
         self.duree_bloque = 1.0
         self.duree_recul = 1.5
         self.vitesse = 0.3
-        self.max_steering = 0.37
+        self.max_steering = 0.52
 
         self.vitesse_mesuree = 0.0
         self.debut_bloque = None

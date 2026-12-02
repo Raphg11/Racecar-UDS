@@ -21,7 +21,7 @@ class BlobApproach(Node):
         self.duree_photo = 5.5
         self.meme_debris = 1.0
         self.vitesse = 0.3
-        self.max_steering = 0.37
+        self.max_steering = 0.52
         self.tolerance_cap = math.radians(25)
         self.fraicheur_detection = 1.5
         self.tolerance_perte = 2.5

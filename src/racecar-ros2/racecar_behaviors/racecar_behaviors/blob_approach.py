@@ -114,7 +114,7 @@ class BlobApproach(Node):
             devant, derriere = espace_devant_derriere(msg)
             if distance < self.distance_trop_proche:
                 self.recule = True
-            if self.recule and (distance > self.distance_recul_fin or derriere < 0.5):
+            if self.recule and (distance > self.distance_recul_fin or derriere < 0.85):
                 self.recule = False
 
             if distance < self.distance_photo and abs(angle) < self.tolerance_centrage:

@@ -14,6 +14,8 @@ class FinalStop(Node):
         super().__init__('final_stop')
         self.distance_eloigne = 5.0
         self.rayon_arrivee = 1.5
+        self.rayon_precis = 0.25
+        self.distance_min = None
 
         self.depart_x = None
         self.depart_y = None
@@ -48,9 +50,13 @@ class FinalStop(Node):
             self.est_parti = True
 
         if self.est_parti and distance_depart < self.rayon_arrivee:
-            self.arrive = True
-            self.get_logger().info('Arrive au depart : arret')
-            self.cmd_vel_pub.publish(Twist())
+            # On s'arrete pile au depart, ou des qu'on commence a s'en eloigner (point le plus proche depasse)
+            if self.distance_min is None or distance_depart < self.distance_min:
+                self.distance_min = distance_depart
+            if distance_depart < self.rayon_precis or distance_depart > self.distance_min + 0.05:
+                self.arrive = True
+                self.get_logger().info('Arrive au depart (%.2f m) : arret' % distance_depart)
+                self.cmd_vel_pub.publish(Twist())
 
 
 def main(args=None):

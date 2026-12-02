@@ -8,6 +8,7 @@ import numpy as np
 import math
 from nav_msgs.msg import Odometry, Path
 from tf2_ros import Buffer, TransformListener
+from std_msgs.msg import Bool
 from racecar_behaviors.behavior_utils import angle_normalise, position_robot, espace_devant_derriere
 
 
@@ -54,6 +55,12 @@ class PathFollowing(Node):
         self.k_att_chemin = 2.5
         self.marche_arriere = False
         self.plan_sub = self.create_subscription(Path, 'plan', self.plan_callback, 1)
+        self.demi_tour_sub = self.create_subscription(Bool, 'demi_tour', self.demi_tour_callback, 1)
+
+    def demi_tour_callback(self, msg):
+        if msg.data and self.aller:
+            self.aller = False
+            self.meilleure_distance = None
 
     def plan_callback(self, msg):
         self.chemin = [(p.pose.position.x, p.pose.position.y) for p in msg.poses]
@@ -220,7 +227,7 @@ class PathFollowing(Node):
             self.marche_arriere = True
         if self.marche_arriere:
             devant, derriere = espace_devant_derriere(msg)
-            if derriere > 0.6:
+            if derriere > 0.85:
                 vitesse = -0.3
                 braquage = -math.copysign(self.max_steering, angle_point)
 

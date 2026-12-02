@@ -3,7 +3,7 @@ sensor_fusion:
   ros_parameters:
     frequency: 30.0
     sensor_timeout: 1.0
-    two_d_mode: false
+    two_d_mode: true
     odom_frame: racecar/odom/filtered
     base_link_frame: racecar/base_footprint
     world_frame: racecar/odom/filtered
@@ -14,10 +14,11 @@ sensor_fusion:
 
     imu0: /racecar/imu
     #TODO: choose write parametres to fuse IMU 
+    # IMU : vitesse de rotation en lacet (vyaw) seulement
     imu0_config: [false, false, false,
                   false, false, false,
                   false, false, false,
-                  false, false, false,
+                  false, false, true,
                   false, false, false]
     imu0_nodelay: false
     imu0_differential: false
@@ -27,12 +28,13 @@ sensor_fusion:
 
     odom0: /racecar/odom
     #TODO: choose write parametres to fuse wheel odom
-    odom0_config: [true, true, true,
-                  true,  true, true,
-                  true,  true, true,
-                  true,  true, true,
-                  true,  true, true]
+    # Odometrie des roues : vitesses vx et vy seulement (le cap vient de l'IMU)
+    odom0_config: [false, false, false,
+                  false, false, false,
+                  true,  true,  false,
+                  false, false, false,
+                  false, false, false]
     odom0_nodelay: false
-    odom0_differential: true
+    odom0_differential: false
     odom0_relative: false
     odom0_queue_size: 10

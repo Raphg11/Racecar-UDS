@@ -8,6 +8,7 @@ from rclpy.node import Node
 from nav_msgs.msg import Path
 from nav_msgs.srv import GetMap
 from geometry_msgs.msg import PoseStamped
+from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
 from racecar_behaviors.behavior_utils import position_robot
 
@@ -88,9 +89,15 @@ class GoalPlanner(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
         self.plan_pub = self.create_publisher(Path, 'plan', 1)
+        self.demi_tour_sub = self.create_subscription(Bool, 'demi_tour', self.demi_tour_callback, 1)
         self.client_carte = self.create_client(GetMap, 'rtabmap/get_map')
         self.demande_en_cours = False
         self.timer = self.create_timer(1.0, self.boucle)
+
+    def demi_tour_callback(self, msg):
+        if msg.data and self.aller:
+            self.aller = False
+            self.chemin = []
 
     def demander_carte(self):
         if self.demande_en_cours or not self.client_carte.service_is_ready():

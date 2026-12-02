@@ -103,6 +103,17 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
 
+    start_gate_node = Node(
+        package="racecar_behaviors",
+        executable="start_gate",
+        name="start_gate",
+        output="screen",
+        remappings=[
+            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_0"),
+            ("/start", f"/{prefix}/start"),
+        ],
+    )
+
     blob_detection = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(get_package_share_directory("racecar_behaviors"), "blob_detection.launch.py")
@@ -110,7 +121,7 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         launch_arguments={"prefix": prefix, "min_area": min_area}.items(),
     )
 
-    # Priorites : 0 manette, 1 arret d'urgence, 2 arret final, 3 demi-tour, 4 recul, 5 debris, 6 suivi de piste
+    # Priorites : 0 manette (LB+LT, ou commande go), 1 arret d'urgence, 2 arret final, 3 demi-tour, 4 recul, 5 debris, 6 suivi de piste
     return [
         obstacle_detector_node,
         final_stop_node,

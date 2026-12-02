@@ -65,7 +65,7 @@ class BackUp(Node):
         devant, derriere = espace_devant_derriere(msg)
 
         if self.debut_recul is not None:
-            if temps - self.debut_recul > self.duree_recul or derriere < 0.4:
+            if temps - self.debut_recul > self.duree_recul or derriere < 0.8:
                 self.debut_recul = None
                 self.debut_bloque = None
                 return

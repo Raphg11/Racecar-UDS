@@ -115,6 +115,14 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
 
+    rapport_debris_node = Node(
+        package="racecar_behaviors",
+        executable="rapport_debris",
+        name="rapport_debris",
+        output="screen",
+        parameters=[{"dossier": "~/rapport_debris", "alpha": 15.0, "d_influence": 1.5}],
+    )
+
     blob_detection = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(get_package_share_directory("racecar_behaviors"), "blob_detection.launch.py")
@@ -131,6 +139,7 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         blob_approach_node,
         path_following_node,
         goal_planner_node,
+        rapport_debris_node,
         blob_detection,
     ]
 

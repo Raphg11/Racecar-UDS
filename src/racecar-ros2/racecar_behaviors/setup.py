@@ -38,6 +38,7 @@ setup(
             'final_stop = racecar_behaviors.final_stop:main',
             'back_up = racecar_behaviors.back_up:main',
             'start_gate = racecar_behaviors.start_gate:main',
+            'rapport_debris = racecar_behaviors.rapport_debris:main',
 
         ],
     },

@@ -4,6 +4,7 @@ import math
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
+from std_msgs.msg import Bool
 from sensor_msgs.msg import LaserScan
 from tf2_ros import Buffer, TransformListener
 from racecar_behaviors.behavior_utils import position_robot
@@ -26,11 +27,13 @@ class FinalStop(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
+        self.fin_pub = self.create_publisher(Bool, 'fin_mission', 1)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
 
     def scan_callback(self, msg):
         if self.arrive:
             self.cmd_vel_pub.publish(Twist())
+            self.fin_pub.publish(Bool(data=True))
             return
 
         robot = position_robot(self.tf_buffer)

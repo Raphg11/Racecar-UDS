@@ -3,7 +3,7 @@
 import math
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import Twist, PointStamped
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener
@@ -43,6 +43,7 @@ class BlobApproach(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
+        self.photo_pub = self.create_publisher(PointStamped, 'photo_debris', 10)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
         self.objet_sub = self.create_subscription(String, 'object_detected', self.objet_callback, 10)
         self.temps = None
@@ -119,6 +120,10 @@ class BlobApproach(Node):
 
             if distance < self.distance_photo and abs(angle) < self.tolerance_centrage:
                 self.debris_vus.append(self.debris_dans_carte(robot, debris))
+                photo = PointStamped()
+                photo.header.frame_id = 'racecar/map'
+                photo.point.x, photo.point.y = self.debris_vus[-1]
+                self.photo_pub.publish(photo)
                 self.debut_photo = self.temps
                 self.phase = 'PHOTO'
                 self.get_logger().info('Photo du debris %d' % len(self.debris_vus))

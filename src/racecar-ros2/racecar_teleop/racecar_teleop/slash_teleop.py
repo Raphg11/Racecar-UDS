@@ -79,12 +79,18 @@ class Teleop(Node):
             # If right trigger is active
             elif joy_msg.buttons[7]:  # RT (mode D)
                 """
-                GRO501-1: closed-loop position fixed @ X m, open-loop
-                steering, where X is determined "on-site".
+                Mode lent (cartographie) : vitesse fixe de 0.4 m/s,
+                joystick droit vers le haut = avance, vers le bas = recule,
+                joystick gauche = braquage.
                 """
-                self.cmd_msg.linear.x = 3.0  # [m]
+                if propulsion_user_input > 0.2:
+                    self.cmd_msg.linear.x = 0.4  # [m/s]
+                elif propulsion_user_input < -0.2:
+                    self.cmd_msg.linear.x = -0.4  # [m/s]
+                else:
+                    self.cmd_msg.linear.x = 0.0
                 self.cmd_msg.angular.z = steering_user_input * self.cmd2rad
-                self.cmd_msg.linear.z = 2.0  # CtrlChoice
+                self.cmd_msg.linear.z = 0.0  # high-level mode
 
             # If button A is active
             elif joy_msg.buttons[1]:

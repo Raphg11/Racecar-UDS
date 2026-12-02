@@ -8,7 +8,7 @@ import numpy as np
 import math
 from nav_msgs.msg import Odometry, Path
 from tf2_ros import Buffer, TransformListener
-from racecar_behaviors.behavior_utils import angle_normalise, position_robot
+from racecar_behaviors.behavior_utils import angle_normalise, position_robot, espace_devant_derriere
 
 
 class PathFollowing(Node):
@@ -52,6 +52,7 @@ class PathFollowing(Node):
         self.chemin = []
         self.distance_visee = 1.2
         self.k_att_chemin = 2.5
+        self.marche_arriere = False
         self.plan_sub = self.create_subscription(Path, 'plan', self.plan_callback, 1)
 
     def plan_callback(self, msg):
@@ -88,6 +89,7 @@ class PathFollowing(Node):
         force_y = 0.0
         cote_du_but = 0.0
         suit_chemin = False
+        angle_point = 0.0
         repulsion_x = 0.0
         repulsion_y = 0.0
 
@@ -170,6 +172,8 @@ class PathFollowing(Node):
             if norme > limite:
                 repulsion_x = repulsion_x * limite / norme
                 repulsion_y = repulsion_y * limite / norme
+        attraction_x = force_x
+        attraction_y = force_y
         force_x = force_x + repulsion_x
         force_y = force_y + repulsion_y
 
@@ -209,6 +213,22 @@ class PathFollowing(Node):
             vitesse = self.min_speed
         if vitesse > self.max_speed:
             vitesse = self.max_speed
+
+        if not suit_chemin or abs(angle_point) < math.radians(70):
+            self.marche_arriere = False
+        elif abs(angle_point) > math.radians(100):
+            self.marche_arriere = True
+        if self.marche_arriere:
+            devant, derriere = espace_devant_derriere(msg)
+            if derriere > 0.6:
+                vitesse = -0.3
+                braquage = -math.copysign(self.max_steering, angle_point)
+
+        self.get_logger().info(
+            'DEBUG chemin=%s point=%+.0fdeg attraction=(%+.2f,%+.2f) repulsion=(%+.2f,%+.2f) devant=%.2f braquage=%+.2f (%s)'
+            % (suit_chemin, math.degrees(angle_point), attraction_x, attraction_y, repulsion_x, repulsion_y,
+               distance_devant, braquage, ('ARRIERE ' if vitesse < 0 else '') + ('GAUCHE' if braquage > 0 else 'DROITE')),
+            throttle_duration_sec=0.5)
 
         twist = Twist()
         twist.linear.x = vitesse

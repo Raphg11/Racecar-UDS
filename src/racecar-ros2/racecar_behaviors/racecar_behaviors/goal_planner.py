@@ -8,219 +8,201 @@ from rclpy.node import Node
 from nav_msgs.msg import Path
 from nav_msgs.srv import GetMap
 from geometry_msgs.msg import PoseStamped
+from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
 from racecar_behaviors.behavior_utils import position_robot
 
+VOISINS = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
+           (-1, -1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (1, 1, 1.414)]
 
-def carte_des_distances(libre):
-    distances = np.zeros(libre.shape, dtype=int)
+
+def brushfire(libre):
+    distance = np.zeros(libre.shape)
     front = ~libre
-    valeur = 1
+    n = 1
     while True:
         voisin = np.zeros(libre.shape, dtype=bool)
         voisin[1:, :] |= front[:-1, :]
         voisin[:-1, :] |= front[1:, :]
         voisin[:, 1:] |= front[:, :-1]
         voisin[:, :-1] |= front[:, 1:]
-        nouveau = voisin & libre & (distances == 0)
+        nouveau = voisin & libre & (distance == 0)
         if not nouveau.any():
-            break
-        distances[nouveau] = valeur
+            return distance
+        distance[nouveau] = n
         front = nouveau
-        valeur = valeur + 1
-    return distances
+        n += 1
 
 
-def a_etoile(cout, depart, arrivee):
-    hauteur, largeur = cout.shape
-    voisins = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
-               (-1, -1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (1, 1, 1.414)]
-    a_visiter = [(0.0, depart)]
-    meilleur_cout = {depart: 0.0}
-    parent = {}
-    while a_visiter:
-        _, cellule = heapq.heappop(a_visiter)
-        if cellule == arrivee:
-            chemin = [cellule]
-            while cellule in parent:
-                cellule = parent[cellule]
-                chemin.append(cellule)
-            chemin.reverse()
-            return chemin
-        i, j = cellule
-        for di, dj, pas in voisins:
+def path_transform(cout, but):
+    pt = np.full(cout.shape, math.inf)
+    pt[but] = 0.0
+    liste = [(0.0, but)]
+    while liste:
+        valeur, (i, j) = heapq.heappop(liste)
+        if valeur > pt[i, j]:
+            continue
+        for di, dj, pas in VOISINS:
             ni, nj = i + di, j + dj
-            if ni < 0 or nj < 0 or ni >= hauteur or nj >= largeur:
-                continue
-            if math.isinf(cout[ni, nj]):
-                continue
-            nouveau_cout = meilleur_cout[cellule] + pas * cout[ni, nj]
-            if nouveau_cout < meilleur_cout.get((ni, nj), math.inf):
-                meilleur_cout[(ni, nj)] = nouveau_cout
-                parent[(ni, nj)] = cellule
-                estimation = math.hypot(arrivee[0] - ni, arrivee[1] - nj)
-                heapq.heappush(a_visiter, (nouveau_cout + estimation, (ni, nj)))
-    return None
+            if 0 <= ni < cout.shape[0] and 0 <= nj < cout.shape[1]:
+                nouvelle = valeur + pas * cout[ni, nj]
+                if nouvelle < pt[ni, nj]:
+                    pt[ni, nj] = nouvelle
+                    heapq.heappush(liste, (nouvelle, (ni, nj)))
+    return pt
+
+
+def descendre(pt, depart):
+    chemin = [depart]
+    i, j = depart
+    while pt[i, j] > 0:
+        meilleur = (i, j)
+        for di, dj, pas in VOISINS:
+            ni, nj = i + di, j + dj
+            if 0 <= ni < pt.shape[0] and 0 <= nj < pt.shape[1] and pt[ni, nj] < pt[meilleur]:
+                meilleur = (ni, nj)
+        if meilleur == (i, j):
+            break
+        i, j = meilleur
+        chemin.append(meilleur)
+    return chemin
 
 
 class GoalPlanner(Node):
     def __init__(self):
         super().__init__('goal_planner')
-        self.point_demi_tour_x = float(self.declare_parameter('uturn_x', 13.5).value)
-        self.point_demi_tour_y = float(self.declare_parameter('uturn_y', 2.1).value)
+        self.uturn_x = float(self.declare_parameter('uturn_x', 13.5).value)
+        self.uturn_y = float(self.declare_parameter('uturn_y', 2.1).value)
+        self.alpha = float(self.declare_parameter('alpha', 15.0).value)
+        self.d_influence = float(self.declare_parameter('d_influence', 1.5).value)
         self.resolution = 0.2
-        self.marge_robot = 0.35
-        self.cout_proche_mur = 3.0
-        self.rayon_but = 1.5
-        self.ecart_max = 0.6
-        self.periode_replanif = 5.0
+        self.marge = 0.35
 
-        self.cout = None
+        self.libre = None
+        self.obstacle = None
         self.origine_x = 0.0
         self.origine_y = 0.0
-        self.depart_x = None
-        self.depart_y = None
+        self.depart = None
         self.aller = True
-        self.chemin = []
-        self.temps_plan = None
+        self.scan = None
+        self.attente_carte = False
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
         self.plan_pub = self.create_publisher(Path, 'plan', 1)
-        self.demi_tour_sub = self.create_subscription(Bool, 'demi_tour', self.demi_tour_callback, 1)
+        self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
+        self.create_subscription(Bool, 'demi_tour', self.demi_tour_callback, 1)
         self.client_carte = self.create_client(GetMap, 'rtabmap/get_map')
-        self.demande_en_cours = False
-        self.timer = self.create_timer(1.0, self.boucle)
+        self.create_timer(1.0, self.boucle)
+
+    def scan_callback(self, msg):
+        self.scan = msg
 
     def demi_tour_callback(self, msg):
-        if msg.data and self.aller:
+        if msg.data:
             self.aller = False
-            self.chemin = []
 
     def demander_carte(self):
-        if self.demande_en_cours or not self.client_carte.service_is_ready():
+        if self.attente_carte or not self.client_carte.service_is_ready():
             return
-        self.demande_en_cours = True
-        future = self.client_carte.call_async(GetMap.Request())
-        future.add_done_callback(self.carte_recue)
+        self.attente_carte = True
+        self.client_carte.call_async(GetMap.Request()).add_done_callback(self.carte_callback)
 
-    def carte_recue(self, future):
-        self.demande_en_cours = False
+    def carte_callback(self, future):
+        self.attente_carte = False
         carte = future.result().map
-        hauteur = carte.info.height
-        largeur = carte.info.width
-        if hauteur == 0 or largeur == 0:
+        h, w = carte.info.height, carte.info.width
+        if h == 0 or w == 0:
             return
-        grille = np.reshape(np.array(carte.data), [hauteur, largeur])
+        grille = np.array(carte.data).reshape(h, w)
 
-        facteur = max(1, int(round(self.resolution / carte.info.resolution)))
-        self.resolution = carte.info.resolution * facteur
-        hauteur_r = hauteur // facteur
-        largeur_r = largeur // facteur
-        blocs = grille[:hauteur_r * facteur, :largeur_r * facteur]
-        blocs = blocs.reshape(hauteur_r, facteur, largeur_r, facteur)
+        f = max(1, round(self.resolution / carte.info.resolution))
+        self.resolution = carte.info.resolution * f
+        blocs = grille[:h // f * f, :w // f * f].reshape(h // f, f, w // f, f)
         occupe = np.any(blocs >= 50, axis=(1, 3))
         inconnu = np.all(blocs < 0, axis=(1, 3))
-        libre = ~occupe & ~inconnu
+        self.libre = ~occupe & ~inconnu
 
-        distances = carte_des_distances(libre) * self.resolution
-        cout = np.full(libre.shape, math.inf)
-        cout[libre] = 1.0 + self.cout_proche_mur / np.maximum(distances[libre], self.resolution)
-        trop_proche = libre & (distances < self.marge_robot)
-        cout[trop_proche] = cout[trop_proche] + 50.0
-
-        self.cout = cout
+        distance = brushfire(self.libre) * self.resolution
+        self.obstacle = np.clip((self.d_influence - distance) / self.d_influence, 0, 1)
         self.origine_x = carte.info.origin.position.x
         self.origine_y = carte.info.origin.position.y
-        self.get_logger().info('Carte recue : %dx%d cellules de %.2f m' % (largeur_r, hauteur_r, self.resolution))
+        self.get_logger().info('Carte recue')
 
-    def vers_cellule(self, x, y):
-        j = int((x - self.origine_x) / self.resolution)
+    def case(self, x, y):
         i = int((y - self.origine_y) / self.resolution)
-        hauteur, largeur = self.cout.shape
-        return min(max(i, 0), hauteur - 1), min(max(j, 0), largeur - 1)
+        j = int((x - self.origine_x) / self.resolution)
+        return min(max(i, 0), self.libre.shape[0] - 1), min(max(j, 0), self.libre.shape[1] - 1)
 
-    def vers_metres(self, cellule):
-        i, j = cellule
+    def position(self, case):
+        i, j = case
         return self.origine_x + (j + 0.5) * self.resolution, self.origine_y + (i + 0.5) * self.resolution
 
-    def cellule_libre_proche(self, cellule):
-        if not math.isinf(self.cout[cellule]):
-            return cellule
-        libres = np.argwhere(~np.isinf(self.cout))
-        if len(libres) == 0:
-            return cellule
-        ecarts = np.hypot(libres[:, 0] - cellule[0], libres[:, 1] - cellule[1])
-        plus_proche = libres[np.argmin(ecarts)]
-        return int(plus_proche[0]), int(plus_proche[1])
+    def case_libre(self, cout, case):
+        if cout[case] < math.inf:
+            return case
+        libres = np.argwhere(cout < math.inf)
+        k = np.argmin(np.hypot(libres[:, 0] - case[0], libres[:, 1] - case[1]))
+        return tuple(libres[k])
 
-    def ecart_au_chemin(self, x, y):
-        if not self.chemin:
-            return math.inf
-        return min(math.hypot(px - x, py - y) for px, py in self.chemin)
+    def ajouter_lidar(self, libre, x, y, cap):
+        if self.scan is None:
+            return
+        lx = x + 0.139 * math.cos(cap)
+        ly = y + 0.139 * math.sin(cap)
+        for k, d in enumerate(self.scan.ranges):
+            if math.isinf(d) or math.isnan(d) or d < self.scan.range_min or d > 3.0:
+                continue
+            angle = cap + self.scan.angle_min + k * self.scan.angle_increment + math.pi
+            libre[self.case(lx + d * math.cos(angle), ly + d * math.sin(angle))] = False
 
     def boucle(self):
-        if self.cout is None:
+        if self.libre is None:
             self.demander_carte()
             return
-
         robot = position_robot(self.tf_buffer)
         if robot is None:
             return
         x, y, cap = robot
-        maintenant = self.get_clock().now().nanoseconds / 1e9
 
-        if self.depart_x is None:
-            self.depart_x = x
-            self.depart_y = y
-
-        doit_planifier = False
-        if self.aller and math.hypot(x - self.point_demi_tour_x, y - self.point_demi_tour_y) < self.rayon_but:
+        if self.depart is None:
+            self.depart = (x, y)
+        if math.hypot(x - self.uturn_x, y - self.uturn_y) < 1.5:
             self.aller = False
-            doit_planifier = True
-        if not self.chemin or self.ecart_au_chemin(x, y) > self.ecart_max:
-            doit_planifier = True
-        if self.temps_plan is None or maintenant - self.temps_plan > self.periode_replanif:
-            doit_planifier = True
-        if not doit_planifier:
-            return
-
         if self.aller:
-            but_x, but_y = self.point_demi_tour_x, self.point_demi_tour_y
+            but = (self.uturn_x, self.uturn_y)
         else:
-            but_x, but_y = self.depart_x, self.depart_y
+            but = self.depart
 
-        depart = self.cellule_libre_proche(self.vers_cellule(x, y))
-        arrivee = self.cellule_libre_proche(self.vers_cellule(but_x, but_y))
-        cellules = a_etoile(self.cout, depart, arrivee)
-        if cellules is None:
-            self.get_logger().info('Aucun chemin trouve', throttle_duration_sec=5.0)
+        cout = self.resolution * (1 + self.alpha * self.obstacle)
+        libre = self.libre.copy()
+        self.ajouter_lidar(libre, x, y, cap)
+        cout[brushfire(libre) * self.resolution < self.marge] = math.inf
+
+        pt = path_transform(cout, self.case_libre(cout, self.case(*but)))
+        depart = self.case_libre(cout, self.case(x, y))
+        if pt[depart] == math.inf:
+            self.get_logger().info('Aucun chemin', throttle_duration_sec=5.0)
             return
 
-        self.chemin = [self.vers_metres(c) for c in cellules]
-        self.temps_plan = maintenant
-        self.publier_chemin()
-
-    def publier_chemin(self):
-        message = Path()
-        message.header.frame_id = 'racecar/map'
-        message.header.stamp = self.get_clock().now().to_msg()
-        for px, py in self.chemin:
+        plan = Path()
+        plan.header.frame_id = 'racecar/map'
+        plan.header.stamp = self.get_clock().now().to_msg()
+        for c in descendre(pt, depart):
             pose = PoseStamped()
             pose.header.frame_id = 'racecar/map'
-            pose.pose.position.x = float(px)
-            pose.pose.position.y = float(py)
+            pose.pose.position.x, pose.pose.position.y = self.position(c)
             pose.pose.orientation.w = 1.0
-            message.poses.append(pose)
-        self.plan_pub.publish(message)
+            plan.poses.append(pose)
+        self.plan_pub.publish(plan)
 
 
 def main(args=None):
     rclpy.init(args=args)
-    goal_planner = GoalPlanner()
-    rclpy.spin(goal_planner)
+    node = GoalPlanner()
+    rclpy.spin(node)
     rclpy.shutdown()
 
 

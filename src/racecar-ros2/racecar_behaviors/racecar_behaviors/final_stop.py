@@ -44,7 +44,6 @@ class FinalStop(Node):
         if self.depart_x is None:
             self.depart_x = x
             self.depart_y = y
-            self.get_logger().info('Depart a (%.2f, %.2f)' % (x, y))
             return
 
         distance_depart = math.hypot(x - self.depart_x, y - self.depart_y)
@@ -53,12 +52,10 @@ class FinalStop(Node):
             self.est_parti = True
 
         if self.est_parti and distance_depart < self.rayon_arrivee:
-            # On s'arrete pile au depart, ou des qu'on commence a s'en eloigner (point le plus proche depasse)
             if self.distance_min is None or distance_depart < self.distance_min:
                 self.distance_min = distance_depart
             if distance_depart < self.rayon_precis or distance_depart > self.distance_min + 0.05:
                 self.arrive = True
-                self.get_logger().info('Arrive au depart (%.2f m) : arret' % distance_depart)
                 self.cmd_vel_pub.publish(Twist())
 
 

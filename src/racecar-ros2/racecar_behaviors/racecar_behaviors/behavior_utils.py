@@ -1,6 +1,9 @@
 import math
 from rclpy.time import Time
 
+UTURN_X = 13.5
+UTURN_Y = 2.1
+
 
 def angle_normalise(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
@@ -47,7 +50,6 @@ def espace_devant_derriere(msg, demi_largeur=0.3, lidar_vers_arriere=0.25):
     return devant, derriere
 
 
-# espace doit rester plus grand que l'arret d'urgence (0.75 m), sinon obstacle_detector bloque la manoeuvre
 def manoeuvre(marche_avant, sens, devant, derriere, espace=0.85, vitesse=0.45, max_steering=0.52):
     if devant < espace and derriere < espace:
         marche_avant = devant > derriere

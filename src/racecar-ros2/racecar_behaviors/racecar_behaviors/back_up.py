@@ -92,7 +92,6 @@ class BackUp(Node):
                 sens = self.cote_le_plus_libre(msg)
             self.braquage = -sens * self.max_steering
             self.debut_recul = temps
-            self.get_logger().info('Bloque devant un obstacle : recul')
 
 
 def main(args=None):

@@ -7,14 +7,14 @@ from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
-from racecar_behaviors.behavior_utils import temps_du_scan, angle_normalise, position_robot, espace_devant_derriere, manoeuvre
+from racecar_behaviors.behavior_utils import temps_du_scan, angle_normalise, position_robot, espace_devant_derriere, manoeuvre, UTURN_X, UTURN_Y
 
 
 class UTurn(Node):
     def __init__(self):
         super().__init__('u_turn')
-        self.point_x = float(self.declare_parameter('uturn_x', 13.5).value)
-        self.point_y = float(self.declare_parameter('uturn_y', 2.1).value)
+        self.point_x = UTURN_X
+        self.point_y = UTURN_Y
         self.rayon = 1.5
         self.rayon_bloque = 4.0
         self.duree_sans_progres = 15.0
@@ -54,13 +54,10 @@ class UTurn(Node):
                     self.temps_progres = temps
                 elif temps - self.temps_progres > self.duree_sans_progres:
                     bloque = True
-                    self.get_logger().info('Bloque pres du point de demi-tour (%.1f m)' % distance)
             if distance < self.rayon or bloque:
                 self.actif = True
                 self.cap_vise = angle_normalise(cap + math.pi)
                 self.marche_avant = True
-                self.nb_manoeuvres = 1
-                self.get_logger().info('Demi-tour')
             else:
                 return
 
@@ -69,14 +66,10 @@ class UTurn(Node):
         if abs(erreur) < self.tolerance_cap:
             self.actif = False
             self.termine = True
-            self.get_logger().info('Demi-tour termine en %d manoeuvres' % self.nb_manoeuvres)
             return
 
         devant, derriere = espace_devant_derriere(msg)
-        avant = self.marche_avant
         self.marche_avant, vitesse, braquage = manoeuvre(self.marche_avant, 1.0, devant, derriere)
-        if self.marche_avant != avant:
-            self.nb_manoeuvres = self.nb_manoeuvres + 1
 
         twist = Twist()
         twist.linear.x = vitesse

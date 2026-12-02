@@ -19,9 +19,9 @@ from racecar_behaviors.goal_planner import brushfire, path_transform, descendre
 class RapportDebris(Node):
     def __init__(self):
         super().__init__('rapport_debris')
-        self.dossier = os.path.expanduser(self.declare_parameter('dossier', '~/rapport_debris').value)
-        self.alpha = float(self.declare_parameter('alpha', 15.0).value)
-        self.d_influence = float(self.declare_parameter('d_influence', 1.5).value)
+        self.dossier = os.path.expanduser('~/rapport_debris')
+        self.alpha = 15.0
+        self.d_influence = 1.5
         self.resolution = 0.2
         self.marge = 0.35
         os.makedirs(self.dossier, exist_ok=True)
@@ -66,7 +66,6 @@ class RapportDebris(Node):
         if self.image is not None:
             cv2.imwrite(os.path.join(self.dossier, photo), self.bridge.imgmsg_to_cv2(self.image, 'bgr8'))
         self.debris.append((msg.point.x, msg.point.y, photo))
-        self.get_logger().info('Photo %s enregistree' % photo)
 
     def fin_callback(self, msg):
         if not msg.data or self.fini or self.carte is None or self.depart is None:
@@ -121,7 +120,6 @@ class RapportDebris(Node):
         cv2.imwrite(os.path.join(self.dossier, 'carte_debris.png'), cv2.flip(tout, 0))
         with open(os.path.join(self.dossier, 'debris.txt'), 'w') as fichier:
             fichier.write('\n'.join(lignes) + '\n')
-        self.get_logger().info('Rapport ecrit dans %s (%d debris)' % (self.dossier, len(self.debris)))
 
 
 def main(args=None):

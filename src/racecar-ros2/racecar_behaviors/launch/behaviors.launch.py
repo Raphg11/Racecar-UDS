@@ -21,7 +21,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         executable="path_following",
         name="path_following",
         output="screen",
-        parameters=[{"max_speed": 1}],
         remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_6"),
             ("/scan", f"/{prefix}/scan"),
@@ -34,7 +33,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         executable="goal_planner",
         name="goal_planner",
         output="screen",
-        parameters=[{"uturn_x": 13.5, "uturn_y": 2.1, "alpha": 15.0, "d_influence": 1.5}],
         remappings=[("/scan", f"/{prefix}/scan")],
     )
 
@@ -68,7 +66,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         executable="u_turn",
         name="u_turn",
         output="screen",
-        parameters=[{"uturn_x": 13.5, "uturn_y": 2.1}],
         remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_3"),
             ("/scan", f"/{prefix}/scan"),
@@ -120,7 +117,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         executable="rapport_debris",
         name="rapport_debris",
         output="screen",
-        parameters=[{"dossier": "~/rapport_debris", "alpha": 15.0, "d_influence": 1.5}],
     )
 
     blob_detection = IncludeLaunchDescription(

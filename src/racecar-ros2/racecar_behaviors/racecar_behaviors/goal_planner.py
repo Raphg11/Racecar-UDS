@@ -11,7 +11,7 @@ from geometry_msgs.msg import PoseStamped
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
-from racecar_behaviors.behavior_utils import position_robot
+from racecar_behaviors.behavior_utils import position_robot, UTURN_X, UTURN_Y
 
 VOISINS = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
            (-1, -1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (1, 1, 1.414)]
@@ -72,10 +72,10 @@ def descendre(pt, depart):
 class GoalPlanner(Node):
     def __init__(self):
         super().__init__('goal_planner')
-        self.uturn_x = float(self.declare_parameter('uturn_x', 13.5).value)
-        self.uturn_y = float(self.declare_parameter('uturn_y', 2.1).value)
-        self.alpha = float(self.declare_parameter('alpha', 15.0).value)
-        self.d_influence = float(self.declare_parameter('d_influence', 1.5).value)
+        self.uturn_x = UTURN_X
+        self.uturn_y = UTURN_Y
+        self.alpha = 15.0
+        self.d_influence = 1.5
         self.resolution = 0.2
         self.marge = 0.35
 
@@ -129,7 +129,6 @@ class GoalPlanner(Node):
         self.obstacle = np.clip((self.d_influence - distance) / self.d_influence, 0, 1)
         self.origine_x = carte.info.origin.position.x
         self.origine_y = carte.info.origin.position.y
-        self.get_logger().info('Carte recue')
 
     def case(self, x, y):
         i = int((y - self.origine_y) / self.resolution)
@@ -184,7 +183,6 @@ class GoalPlanner(Node):
         pt = path_transform(cout, self.case_libre(cout, self.case(*but)))
         depart = self.case_libre(cout, self.case(x, y))
         if pt[depart] == math.inf:
-            self.get_logger().info('Aucun chemin', throttle_duration_sec=5.0)
             return
 
         plan = Path()

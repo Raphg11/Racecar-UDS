@@ -13,8 +13,8 @@ from racecar_behaviors.behavior_utils import angle_normalise, position_robot, es
 class PathFollowing(Node):
     def __init__(self):
         super().__init__('path_following')
-        self.max_speed = self.declare_parameter('max_speed', 1).value
-        self.max_steering = self.declare_parameter('max_steering', 0.52).value
+        self.max_speed = 1.0
+        self.max_steering = 0.52
         self.L = 0.325
         self.distance_visee = 1.2
         self.chemin = []

@@ -13,7 +13,7 @@ from racecar_behaviors.behavior_utils import position_robot
 class FinalStop(Node):
     def __init__(self):
         super().__init__('final_stop')
-        self.distance_eloigne = 5.0
+        self.distance_eloigne = 2.5
         self.rayon_arrivee = 1.5
         self.rayon_precis = 0.25
         self.distance_min = None

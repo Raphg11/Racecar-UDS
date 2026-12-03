@@ -39,7 +39,7 @@ def generate_launch_description():
             name='cmd_vel_arbitration',
             output='screen',
             namespace='racecar',
-            remappings=[('cmd_vel_output', 'cmd_vel')],
+            remappings=[('cmd_vel_output', 'cmd_vel'), ('joy', '/joy')],
         ),
 
         Node(

@@ -1,0 +1,338 @@
+{
+  "configById": {
+    "3D!mission": {
+      "cameraState": {
+        "distance": 18,
+        "perspective": false,
+        "phi": 0.01,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 90,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-position",
+      "followTf": "racecar/base_footprint",
+      "fixedFrame": "racecar/map",
+      "scene": {
+        "enableStats": false,
+        "backgroundColor": "#1e1e24",
+        "transforms": {
+          "visible": false
+        }
+      },
+      "transforms": {
+        "showLabel": false,
+        "axisScale": 0.6,
+        "lineWidth": 1
+      },
+      "topics": {
+        "/map": {
+          "visible": true
+        },
+        "/racecar/scan": {
+          "visible": true,
+          "colorMode": "colormap",
+          "flatColor": "#ff3b30ff",
+          "pointSize": 4,
+          "colorField": "intensity",
+          "colorMap": "turbo"
+        },
+        "/plan": {
+          "visible": true,
+          "type": "line",
+          "lineWidth": 0.08,
+          "gradient": [
+            "#2ecc40ff",
+            "#2ecc40ff"
+          ]
+        },
+        "/photo_debris": {
+          "visible": true,
+          "pointSize": 12,
+          "color": "#3d8bffff"
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": false,
+          "drawBehind": false,
+          "instanceId": "grid-mission",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {},
+      "foxglovePanelTitle": "Carte, lidar et chemin"
+    },
+    "Image!detection": {
+      "imageMode": {
+        "imageTopic": "/image_detections"
+      },
+      "cameraState": {
+        "distance": 18,
+        "perspective": false,
+        "phi": 0.01,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 90,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "foxglovePanelTitle": "Detection du debris"
+    },
+    "Indicator!demitour": {
+      "path": "/demi_tour.data",
+      "style": "background",
+      "fallbackColor": "#555555",
+      "fallbackLabel": "Aller",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "true",
+          "color": "#2ecc40",
+          "label": "Retour"
+        }
+      ],
+      "foxglovePanelTitle": "Demi-tour",
+      "fontSize": 36
+    },
+    "Indicator!fin": {
+      "path": "/fin_mission.data",
+      "style": "background",
+      "fallbackColor": "#555555",
+      "fallbackLabel": "En cours",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "true",
+          "color": "#2ecc40",
+          "label": "Arrive"
+        }
+      ],
+      "foxglovePanelTitle": "Fin de mission",
+      "fontSize": 36
+    },
+    "Plot!commande": {
+      "paths": [
+        {
+          "value": "/racecar/cmd_vel.linear.x",
+          "enabled": true,
+          "color": "#4e98e2",
+          "label": "vitesse (m/s)",
+          "id": "p-vitesse"
+        },
+        {
+          "value": "/racecar/cmd_vel.angular.z",
+          "enabled": true,
+          "color": "#f5774d",
+          "label": "braquage (rad)",
+          "id": "p-braquage"
+        }
+      ],
+      "showLegend": true,
+      "followingViewWidth": 20,
+      "foxglovePanelTitle": "Commande envoyee au robot"
+    },
+    "Image!camera": {
+      "imageMode": {
+        "imageTopic": "/racecar/camera",
+        "calibrationTopic": "/racecar/camera_info"
+      },
+      "cameraState": {
+        "perspective": false,
+        "distance": 18,
+        "phi": 0.01,
+        "thetaOffset": 90,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "foxglovePanelTitle": "Camera brute"
+    },
+    "RawMessages!objet": {
+      "topicPath": "/object_detected",
+      "foxglovePanelTitle": "object_detected"
+    },
+    "RawMessages!odom": {
+      "topicPath": "/racecar/odom/filtered.twist.twist",
+      "foxglovePanelTitle": "Vitesse EKF"
+    },
+    "RosOut!log": {
+      "searchTerms": [],
+      "minLogLevel": 2
+    },
+    "DiagnosticSummary!diag": {
+      "topicToRender": "/diagnostics",
+      "minLevel": 0,
+      "pinnedIds": [],
+      "hardwareIdFilter": "",
+      "sortByLevel": true,
+      "secondsUntilStale": 5
+    },
+    "TransformTree!tf": {},
+    "Tab!main": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Mission",
+          "layout": {
+            "direction": "row",
+            "first": "3D!mission",
+            "splitPercentage": 62,
+            "second": {
+              "direction": "column",
+              "splitPercentage": 45,
+              "first": "Image!detection",
+              "second": {
+                "direction": "column",
+                "splitPercentage": 30,
+                "first": {
+                  "direction": "row",
+                  "first": "Indicator!demitour",
+                  "second": "Indicator!fin",
+                  "splitPercentage": 50
+                },
+                "second": "Plot!commande"
+              }
+            }
+          }
+        },
+        {
+          "title": "Debug",
+          "layout": {
+            "direction": "row",
+            "splitPercentage": 50,
+            "first": {
+              "direction": "column",
+              "first": "Image!camera",
+              "second": "RosOut!log",
+              "splitPercentage": 50
+            },
+            "second": {
+              "direction": "column",
+              "splitPercentage": 35,
+              "first": {
+                "direction": "row",
+                "first": "RawMessages!objet",
+                "second": "RawMessages!odom",
+                "splitPercentage": 50
+              },
+              "second": {
+                "direction": "row",
+                "first": "DiagnosticSummary!diag",
+                "second": "TransformTree!tf",
+                "splitPercentage": 50
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "layout": "Tab!main",
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  }
+}

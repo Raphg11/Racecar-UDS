@@ -134,7 +134,7 @@ class GoalPlanner(Node):
         self.alpha = 15.0
         self.d_influence = 1.5
         self.resolution = 0.1
-        self.marge = 0.45
+        self.marge = 0.25
 
         self.libre = None
         self.origine_x = 0.0

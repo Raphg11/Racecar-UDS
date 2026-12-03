@@ -17,14 +17,14 @@ class BlobApproach(Node):
         self.distance_detection = 3.0
         self.distance_photo = 1.8
         self.distance_trop_proche = 1.0
-        self.tolerance_centrage = math.radians(5)
+        self.tolerance_centrage = math.radians(8)
         self.duree_photo = 5.5
         self.meme_debris = 1.0
-        self.vitesse = 0.3
+        self.vitesse = 0.5
         self.max_steering = 0.52
         self.tolerance_cap = math.radians(25)
         self.fraicheur_detection = 1.5
-        self.tolerance_perte = 2.5
+        self.tolerance_perte = 1.5
         self.distance_recul_fin = 1.6
         self.duree_max_approche = 25.0
         self.duree_max_realignement = 12.0
@@ -38,6 +38,8 @@ class BlobApproach(Node):
         self.marche_avant = True
         self.recule = False
         self.debut_phase = None
+        self.derniere_vitesse = 0.0
+        self.dernier_braquage = 0.0
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -53,6 +55,8 @@ class BlobApproach(Node):
 
     def commander(self, vitesse, braquage):
         braquage = limiter(braquage, -self.max_steering, self.max_steering)
+        self.derniere_vitesse = vitesse
+        self.dernier_braquage = braquage
         twist = Twist()
         twist.linear.x = float(vitesse)
         twist.angular.z = float(braquage)
@@ -101,7 +105,7 @@ class BlobApproach(Node):
                 if self.temps_detection is None or self.temps - self.temps_detection > self.tolerance_perte:
                     self.phase = 'INACTIF'
                     return
-                self.commander(0.0, 0.0)
+                self.commander(self.derniere_vitesse, self.dernier_braquage)
                 return
 
             distance = math.hypot(debris[0], debris[1])
@@ -127,10 +131,10 @@ class BlobApproach(Node):
                 self.debut_photo = self.temps
                 self.phase = 'PHOTO'
             elif self.recule:
-                self.commander(-self.vitesse, -angle)
+                self.commander(-self.vitesse, -2 * angle)
                 return
             else:
-                self.commander(self.vitesse, angle)
+                self.commander(self.vitesse, 2 * angle)
                 return
 
         if self.phase == 'PHOTO':

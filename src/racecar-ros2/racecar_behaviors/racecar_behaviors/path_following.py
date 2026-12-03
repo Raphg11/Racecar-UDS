@@ -49,19 +49,6 @@ class PathFollowing(Node):
             k = k + 1
         return self.chemin[k]
 
-    def espace_vers(self, msg, direction):
-        devant = 99.0
-        for k in range(len(msg.ranges)):
-            d = msg.ranges[k]
-            if math.isinf(d) or math.isnan(d) or d < msg.range_min:
-                continue
-            angle = msg.angle_min + k * msg.angle_increment + math.pi - direction
-            x = d * math.cos(angle)
-            y = d * math.sin(angle)
-            if x > 0 and abs(y) < 0.2 and x < devant:
-                devant = x
-        return devant
-
     def scan_callback(self, msg):
         twist = Twist()
         robot = position_robot(self.tf_buffer)
@@ -78,11 +65,8 @@ class PathFollowing(Node):
         braquage = math.atan(2 * self.L * math.sin(angle) / d)
         braquage = limiter(braquage, -self.max_steering, self.max_steering)
 
-        devant = self.espace_vers(msg, angle)
         derriere = espace_devant_derriere(msg)[1]
-        vitesse = self.max_speed * limiter((devant - 0.8) / 1.2, 0.0, 1.0)
-        if vitesse < 0.25:
-            vitesse = 0.25
+        vitesse = self.max_speed
 
         if abs(angle) > math.radians(100):
             self.recule = True

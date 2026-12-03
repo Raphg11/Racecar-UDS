@@ -51,6 +51,7 @@ def launch_setup(context, *args, **kwargs):
             {'Icp/MaxCorrespondenceDistance': '0.1'},
             {'use_sim_time': use_sim_time},
             {'Mem/IncrementalMemory': 'false' if localization == 'true' else 'true'},
+            {'Mem/InitWMWithAllNodes': 'true' if localization == 'true' else 'false'},
         ],
         remappings=[
             ('scan', f'{prefix}/scan'),

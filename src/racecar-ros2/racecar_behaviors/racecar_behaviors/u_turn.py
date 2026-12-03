@@ -15,11 +15,12 @@ class UTurn(Node):
         super().__init__('u_turn')
         self.point_x = UTURN_X
         self.point_y = UTURN_Y
-        self.rayon = 1.5
-        self.rayon_bloque = 4.0
+        self.rayon = 0.5
+        self.rayon_bloque = 2.5
         self.duree_sans_progres = 15.0
         self.meilleure_distance = None
         self.temps_progres = None
+        self.depart = None
         self.tolerance_cap = math.radians(25)
 
         self.actif = False
@@ -43,12 +44,15 @@ class UTurn(Node):
         if robot is None:
             return
         x, y, cap = robot
+        if self.depart is None:
+            self.depart = (x, y)
+        est_parti = math.hypot(x - self.depart[0], y - self.depart[1]) > 1.0
 
         if not self.actif:
             distance = math.hypot(x - self.point_x, y - self.point_y)
             temps = temps_du_scan(msg)
             bloque = False
-            if distance < self.rayon_bloque:
+            if est_parti and distance < self.rayon_bloque:
                 if self.meilleure_distance is None or distance < self.meilleure_distance - 0.3:
                     self.meilleure_distance = distance
                     self.temps_progres = temps

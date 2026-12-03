@@ -9,8 +9,16 @@ def angle_normalise(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
 
 
+def limiter(valeur, minimum, maximum):
+    if valeur < minimum:
+        return minimum
+    if valeur > maximum:
+        return maximum
+    return valeur
+
+
 def temps_du_scan(msg):
-    return msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
+    return msg.header.stamp.sec + msg.header.stamp.nanosec / 1000000000.0
 
 
 def position_robot(tf_buffer):
@@ -18,9 +26,13 @@ def position_robot(tf_buffer):
         t = tf_buffer.lookup_transform('racecar/map', 'racecar/base_footprint', Time())
     except Exception:
         return None
+    x = t.transform.translation.x
+    y = t.transform.translation.y
     q = t.transform.rotation
-    cap = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
-    return t.transform.translation.x, t.transform.translation.y, cap
+    haut = 2.0 * (q.w * q.z + q.x * q.y)
+    bas = 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
+    cap = math.atan2(haut, bas)
+    return x, y, cap
 
 
 def position_debris(tf_buffer):
@@ -45,14 +57,19 @@ def espace_devant_derriere(msg, demi_largeur=0.3, lidar_vers_arriere=0.25):
             continue
         if x > 0.0 and x < devant:
             devant = x
-        if x < 0.0 and -x - lidar_vers_arriere < derriere:
-            derriere = -x - lidar_vers_arriere
+        if x < 0.0:
+            distance_arriere = -x - lidar_vers_arriere
+            if distance_arriere < derriere:
+                derriere = distance_arriere
     return devant, derriere
 
 
 def manoeuvre(marche_avant, sens, devant, derriere, espace=0.85, vitesse=0.45, max_steering=0.52):
     if devant < espace and derriere < espace:
-        marche_avant = devant > derriere
+        if devant > derriere:
+            marche_avant = True
+        else:
+            marche_avant = False
     elif marche_avant and devant < espace:
         marche_avant = False
     elif not marche_avant and derriere < espace:

@@ -7,8 +7,8 @@ from geometry_msgs.msg import Twist, PointStamped
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener
-from racecar_behaviors.behavior_utils import (angle_normalise, temps_du_scan, position_robot,
-                                              position_debris, espace_devant_derriere, manoeuvre)
+from racecar_behaviors.behavior_utils import angle_normalise, limiter, temps_du_scan, position_robot
+from racecar_behaviors.behavior_utils import position_debris, espace_devant_derriere, manoeuvre
 
 
 class BlobApproach(Node):
@@ -52,7 +52,7 @@ class BlobApproach(Node):
         self.temps_detection = self.temps
 
     def commander(self, vitesse, braquage):
-        braquage = max(-self.max_steering, min(self.max_steering, braquage))
+        braquage = limiter(braquage, -self.max_steering, self.max_steering)
         twist = Twist()
         twist.linear.x = float(vitesse)
         twist.angular.z = float(braquage)
@@ -66,7 +66,9 @@ class BlobApproach(Node):
     def debris_dans_carte(self, robot, debris):
         x, y, cap = robot
         dx, dy = debris
-        return x + math.cos(cap) * dx - math.sin(cap) * dy, y + math.sin(cap) * dx + math.cos(cap) * dy
+        debris_x = x + math.cos(cap) * dx - math.sin(cap) * dy
+        debris_y = y + math.sin(cap) * dx + math.cos(cap) * dy
+        return debris_x, debris_y
 
     def deja_vu(self, position):
         for vu in self.debris_vus:

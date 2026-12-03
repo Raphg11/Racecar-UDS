@@ -24,29 +24,43 @@ class ObstacleDetector(Node):
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
         self.odom_sub = self.create_subscription(Odometry, 'odom', self.odom_callback, 1)
-
-        self.request_subs = []
-        for priority in range(2, 8):
-            sub = self.create_subscription(
-                Twist,
-                'cmd_vel_abtr_%d' % priority,
-                lambda msg, p=priority: self.request_callback(msg, p),
-                1)
-            self.request_subs.append(sub)
+        self.sub_2 = self.create_subscription(Twist, 'cmd_vel_abtr_2', self.request_2, 1)
+        self.sub_3 = self.create_subscription(Twist, 'cmd_vel_abtr_3', self.request_3, 1)
+        self.sub_4 = self.create_subscription(Twist, 'cmd_vel_abtr_4', self.request_4, 1)
+        self.sub_5 = self.create_subscription(Twist, 'cmd_vel_abtr_5', self.request_5, 1)
+        self.sub_6 = self.create_subscription(Twist, 'cmd_vel_abtr_6', self.request_6, 1)
+        self.sub_7 = self.create_subscription(Twist, 'cmd_vel_abtr_7', self.request_7, 1)
 
     def odom_callback(self, msg):
         self.odom_speed = msg.twist.twist.linear.x
 
-    def request_callback(self, msg, priority):
-        now = self.get_clock().now().nanoseconds / 1e9
-        self.requests[priority] = (now, msg.linear.x)
+    def now(self):
+        return self.get_clock().now().nanoseconds / 1000000000.0
+
+    def request_2(self, msg):
+        self.requests[2] = (self.now(), msg.linear.x)
+
+    def request_3(self, msg):
+        self.requests[3] = (self.now(), msg.linear.x)
+
+    def request_4(self, msg):
+        self.requests[4] = (self.now(), msg.linear.x)
+
+    def request_5(self, msg):
+        self.requests[5] = (self.now(), msg.linear.x)
+
+    def request_6(self, msg):
+        self.requests[6] = (self.now(), msg.linear.x)
+
+    def request_7(self, msg):
+        self.requests[7] = (self.now(), msg.linear.x)
 
     def requested_speed(self):
-        now = self.get_clock().now().nanoseconds / 1e9
-        for priority in sorted(self.requests.keys()):
-            time_received, speed = self.requests[priority]
-            if now - time_received < self.request_timeout:
-                return speed
+        for priority in range(2, 8):
+            if priority in self.requests:
+                time_received, speed = self.requests[priority]
+                if self.now() - time_received < self.request_timeout:
+                    return speed
         return 0.0
 
     def scan_callback(self, msg):

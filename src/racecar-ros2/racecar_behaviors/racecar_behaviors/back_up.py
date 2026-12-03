@@ -5,7 +5,7 @@ import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
-from racecar_behaviors.behavior_utils import temps_du_scan, espace_devant_derriere
+from racecar_behaviors.behavior_utils import temps_du_scan, angle_normalise, espace_devant_derriere
 
 
 class BackUp(Node):
@@ -42,8 +42,7 @@ class BackUp(Node):
             if math.isnan(distance) or distance < msg.range_min:
                 continue
             distance = min(distance, 3.0)
-            angle = math.atan2(math.sin(msg.angle_min + i * msg.angle_increment + math.pi),
-                               math.cos(msg.angle_min + i * msg.angle_increment + math.pi))
+            angle = angle_normalise(msg.angle_min + i * msg.angle_increment + math.pi)
             if math.radians(15) < angle <= math.radians(90):
                 gauche = gauche + distance
             if math.radians(-90) <= angle < math.radians(-15):
@@ -78,8 +77,10 @@ class BackUp(Node):
             return
 
         if temps - self.debut_bloque > self.duree_bloque:
-            if abs(self.braquage_voulu) > 0.05:
-                sens = math.copysign(1.0, self.braquage_voulu)
+            if self.braquage_voulu > 0.05:
+                sens = 1.0
+            elif self.braquage_voulu < -0.05:
+                sens = -1.0
             else:
                 sens = self.cote_le_plus_libre(msg)
             self.braquage = -sens * self.max_steering

@@ -13,18 +13,18 @@ from nav_msgs.srv import GetMap
 from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
 from racecar_behaviors.behavior_utils import position_robot
-from racecar_behaviors.goal_planner import brushfire, path_transform, descendre
+from racecar_behaviors.goal_planner import creer_grille, lire_carte, brushfire, path_transform, descendre
 
 
 class RapportDebris(Node):
     def __init__(self):
         super().__init__('rapport_debris')
         self.dossier = os.path.expanduser('~/rapport_debris')
+        os.makedirs(self.dossier, exist_ok=True)
         self.alpha = 15.0
         self.d_influence = 1.5
         self.resolution = 0.2
         self.marge = 0.35
-        os.makedirs(self.dossier, exist_ok=True)
 
         self.bridge = CvBridge()
         self.image = None
@@ -48,78 +48,126 @@ class RapportDebris(Node):
             robot = position_robot(self.tf_buffer)
             if robot is not None:
                 self.depart = (robot[0], robot[1])
+
         if self.carte is None and not self.attente_carte and self.client_carte.service_is_ready():
             self.attente_carte = True
-            self.client_carte.call_async(GetMap.Request()).add_done_callback(self.carte_callback)
+            demande = self.client_carte.call_async(GetMap.Request())
+            demande.add_done_callback(self.carte_callback)
 
     def carte_callback(self, future):
         self.attente_carte = False
-        if future.result().map.info.width > 0:
-            self.carte = future.result().map
+        carte = future.result().map
+        if carte.info.width > 0:
+            self.carte = carte
 
     def image_callback(self, msg):
         self.image = msg
 
     def photo_callback(self, msg):
-        n = len(self.debris) + 1
-        photo = 'debris_%d.png' % n
+        numero = len(self.debris) + 1
+        photo = 'debris_' + str(numero) + '.png'
         if self.image is not None:
-            cv2.imwrite(os.path.join(self.dossier, photo), self.bridge.imgmsg_to_cv2(self.image, 'bgr8'))
+            image = self.bridge.imgmsg_to_cv2(self.image, 'bgr8')
+            cv2.imwrite(os.path.join(self.dossier, photo), image)
         self.debris.append((msg.point.x, msg.point.y, photo))
+
+    def case(self, x, y):
+        i = int((y - self.origine_y) / self.resolution)
+        j = int((x - self.origine_x) / self.resolution)
+        if i < 0:
+            i = 0
+        if i > len(self.cout) - 1:
+            i = len(self.cout) - 1
+        if j < 0:
+            j = 0
+        if j > len(self.cout[0]) - 1:
+            j = len(self.cout[0]) - 1
+
+        if self.cout[i][j] < math.inf:
+            return i, j
+        meilleure = (i, j)
+        meilleure_distance = math.inf
+        for a in range(len(self.cout)):
+            for b in range(len(self.cout[0])):
+                if self.cout[a][b] < math.inf:
+                    d = math.hypot(a - i, b - j)
+                    if d < meilleure_distance:
+                        meilleure_distance = d
+                        meilleure = (a, b)
+        return meilleure
+
+    def pixel(self, x, y):
+        colonne = int((x - self.origine_x) / self.carte.info.resolution)
+        ligne = int((y - self.origine_y) / self.carte.info.resolution)
+        return colonne, ligne
+
+    def dessiner(self, image, chemin, debris_x, debris_y):
+        points = []
+        for x, y in chemin:
+            points.append(self.pixel(x, y))
+        points = np.array(points, dtype=np.int32)
+        cv2.polylines(image, [points], False, (0, 0, 255), 2)
+        cv2.circle(image, self.pixel(self.depart[0], self.depart[1]), 6, (0, 200, 0), -1)
+        cv2.circle(image, self.pixel(debris_x, debris_y), 6, (255, 0, 0), -1)
 
     def fin_callback(self, msg):
         if not msg.data or self.fini or self.carte is None or self.depart is None:
             return
         self.fini = True
 
-        info = self.carte.info
-        h, w = info.height, info.width
-        grille = np.array(self.carte.data).reshape(h, w)
-        f = max(1, round(self.resolution / info.resolution))
-        res = info.resolution * f
-        blocs = grille[:h // f * f, :w // f * f].reshape(h // f, f, w // f, f)
-        libre = ~np.any(blocs >= 50, axis=(1, 3)) & ~np.all(blocs < 0, axis=(1, 3))
-        distance = brushfire(libre) * res
-        cout = res * (1 + self.alpha * np.clip((self.d_influence - distance) / self.d_influence, 0, 1))
-        cout[distance < self.marge] = math.inf
-        ox, oy = info.origin.position.x, info.origin.position.y
+        self.origine_x = self.carte.info.origin.position.x
+        self.origine_y = self.carte.info.origin.position.y
+        libre, self.resolution = lire_carte(self.carte, self.resolution)
+        distance = brushfire(libre)
 
-        def case(x, y):
-            i = min(max(int((y - oy) / res), 0), libre.shape[0] - 1)
-            j = min(max(int((x - ox) / res), 0), libre.shape[1] - 1)
-            if cout[i, j] < math.inf:
-                return i, j
-            libres = np.argwhere(cout < math.inf)
-            return tuple(libres[np.argmin(np.hypot(libres[:, 0] - i, libres[:, 1] - j))])
+        self.cout = creer_grille(len(libre), len(libre[0]), 0.0)
+        for i in range(len(libre)):
+            for j in range(len(libre[0])):
+                d = distance[i][j] * self.resolution
+                if d < self.marge:
+                    self.cout[i][j] = math.inf
+                else:
+                    inconfort = (self.d_influence - d) / self.d_influence
+                    if inconfort < 0.0:
+                        inconfort = 0.0
+                    self.cout[i][j] = self.resolution * (1 + self.alpha * inconfort)
 
-        def pixel(x, y):
-            return int((x - ox) / info.resolution), int((y - oy) / info.resolution)
-
-        fond = np.full((h, w, 3), 128, dtype=np.uint8)
+        grille = np.reshape(self.carte.data, [self.carte.info.height, self.carte.info.width])
+        fond = np.full((self.carte.info.height, self.carte.info.width, 3), 128, dtype=np.uint8)
         fond[grille == 0] = (255, 255, 255)
         fond[grille >= 50] = (0, 0, 0)
+        toute_la_carte = fond.copy()
 
-        lignes = ['debris x y photo trajet longueur_m']
-        tout = fond.copy()
-        for n, (x, y, photo) in enumerate(self.debris, 1):
-            pt = path_transform(cout, case(x, y))
-            chemin = [(ox + (j + 0.5) * res, oy + (i + 0.5) * res) for i, j in descendre(pt, case(*self.depart))]
-            chemin = [self.depart] + chemin + [(x, y)]
-            longueur = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(chemin, chemin[1:]))
+        texte = 'debris x y photo trajet longueur_m\n'
+        numero = 0
+        for debris_x, debris_y, photo in self.debris:
+            numero = numero + 1
+            pt = path_transform(self.cout, self.case(debris_x, debris_y))
+            cases = descendre(pt, self.case(self.depart[0], self.depart[1]))
+
+            chemin = [self.depart]
+            for i, j in cases:
+                x = self.origine_x + (j + 0.5) * self.resolution
+                y = self.origine_y + (i + 0.5) * self.resolution
+                chemin.append((x, y))
+            chemin.append((debris_x, debris_y))
+
+            longueur = 0.0
+            for k in range(len(chemin) - 1):
+                longueur = longueur + math.hypot(chemin[k + 1][0] - chemin[k][0], chemin[k + 1][1] - chemin[k][1])
 
             image = fond.copy()
-            for img in (image, tout):
-                points = np.array([pixel(px, py) for px, py in chemin], dtype=np.int32)
-                cv2.polylines(img, [points], False, (0, 0, 255), 2)
-                cv2.circle(img, pixel(*self.depart), 6, (0, 200, 0), -1)
-                cv2.circle(img, pixel(x, y), 6, (255, 0, 0), -1)
-            trajet = 'trajet_%d.png' % n
+            self.dessiner(image, chemin, debris_x, debris_y)
+            self.dessiner(toute_la_carte, chemin, debris_x, debris_y)
+            trajet = 'trajet_' + str(numero) + '.png'
             cv2.imwrite(os.path.join(self.dossier, trajet), cv2.flip(image, 0))
-            lignes.append('%d %.2f %.2f %s %s %.2f' % (n, x, y, photo, trajet, longueur))
 
-        cv2.imwrite(os.path.join(self.dossier, 'carte_debris.png'), cv2.flip(tout, 0))
-        with open(os.path.join(self.dossier, 'debris.txt'), 'w') as fichier:
-            fichier.write('\n'.join(lignes) + '\n')
+            texte = texte + '%d %.2f %.2f %s %s %.2f\n' % (numero, debris_x, debris_y, photo, trajet, longueur)
+
+        cv2.imwrite(os.path.join(self.dossier, 'carte_debris.png'), cv2.flip(toute_la_carte, 0))
+        fichier = open(os.path.join(self.dossier, 'debris.txt'), 'w')
+        fichier.write(texte)
+        fichier.close()
 
 
 def main(args=None):

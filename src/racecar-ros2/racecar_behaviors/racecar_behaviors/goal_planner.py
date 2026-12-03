@@ -137,7 +137,6 @@ class GoalPlanner(Node):
         self.marge = 0.35
 
         self.libre = None
-        self.obstacle = None
         self.origine_x = 0.0
         self.origine_y = 0.0
         self.depart = None
@@ -177,16 +176,6 @@ class GoalPlanner(Node):
             return
 
         libre, self.resolution = lire_carte(carte, self.resolution)
-        distance = brushfire(libre)
-        self.obstacle = creer_grille(len(libre), len(libre[0]), 0.0)
-        for i in range(len(libre)):
-            for j in range(len(libre[0])):
-                d = distance[i][j] * self.resolution
-                inconfort = (self.d_influence - d) / self.d_influence
-                if inconfort < 0.0:
-                    inconfort = 0.0
-                self.obstacle[i][j] = inconfort
-
         self.origine_x = carte.info.origin.position.x
         self.origine_y = carte.info.origin.position.y
         self.libre = libre
@@ -267,10 +256,14 @@ class GoalPlanner(Node):
         cout = creer_grille(len(libre), len(libre[0]), 0.0)
         for i in range(len(libre)):
             for j in range(len(libre[0])):
-                if distance[i][j] * self.resolution < self.marge:
+                d = distance[i][j] * self.resolution
+                if d < self.marge:
                     cout[i][j] = math.inf
                 else:
-                    cout[i][j] = self.resolution * (1 + self.alpha * self.obstacle[i][j])
+                    inconfort = (self.d_influence - d) / self.d_influence
+                    if inconfort < 0.0:
+                        inconfort = 0.0
+                    cout[i][j] = self.resolution * (1 + self.alpha * inconfort)
 
         but = self.case_libre(cout, self.case(but_x, but_y))
         depart = self.case_libre(cout, self.case(x, y))

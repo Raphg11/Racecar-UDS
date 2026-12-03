@@ -16,7 +16,7 @@ class PathFollowing(Node):
         self.max_speed = 1.0
         self.max_steering = 0.52
         self.L = 0.325
-        self.distance_visee = 0.8
+        self.distance_visee = 1.2
         self.chemin = []
         self.recule = False
 

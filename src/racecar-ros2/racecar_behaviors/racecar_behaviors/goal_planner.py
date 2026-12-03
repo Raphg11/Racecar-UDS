@@ -6,7 +6,7 @@ import rclpy
 from rclpy.node import Node
 from nav_msgs.msg import Path
 from nav_msgs.srv import GetMap
-from geometry_msgs.msg import PoseStamped, PointStamped
+from geometry_msgs.msg import PoseStamped
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
@@ -131,8 +131,6 @@ def descendre(pt, depart):
 class GoalPlanner(Node):
     def __init__(self):
         super().__init__('goal_planner')
-        self.uturn_x = UTURN_X
-        self.uturn_y = UTURN_Y
         self.alpha = 15.0
         self.d_influence = 1.5
         self.resolution = 0.1
@@ -152,17 +150,11 @@ class GoalPlanner(Node):
         self.plan_pub = self.create_publisher(Path, 'plan', 1)
         self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
         self.create_subscription(Bool, 'demi_tour', self.demi_tour_callback, 1)
-        self.create_subscription(PointStamped, 'clicked_point', self.point_callback, 1)
         self.client_carte = self.create_client(GetMap, 'rtabmap/get_map')
         self.create_timer(1.0, self.boucle)
 
     def scan_callback(self, msg):
         self.scan = msg
-
-    def point_callback(self, msg):
-        if msg.header.frame_id == 'racecar/map':
-            self.uturn_x = msg.point.x
-            self.uturn_y = msg.point.y
 
     def demi_tour_callback(self, msg):
         if msg.data:
@@ -246,11 +238,11 @@ class GoalPlanner(Node):
 
         if self.depart is None:
             self.depart = (x, y)
-        if math.hypot(x - self.uturn_x, y - self.uturn_y) < 0.5:
+        if math.hypot(x - UTURN_X, y - UTURN_Y) < 0.5:
             self.aller = False
         if self.aller:
-            but_x = self.uturn_x
-            but_y = self.uturn_y
+            but_x = UTURN_X
+            but_y = UTURN_Y
         else:
             but_x = self.depart[0]
             but_y = self.depart[1]

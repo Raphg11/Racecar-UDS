@@ -3,7 +3,7 @@
 import math
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist, PointStamped
+from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener
@@ -34,12 +34,6 @@ class UTurn(Node):
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
         self.demi_tour_pub = self.create_publisher(Bool, 'demi_tour', 1)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
-        self.point_sub = self.create_subscription(PointStamped, 'clicked_point', self.point_callback, 1)
-
-    def point_callback(self, msg):
-        if msg.header.frame_id == 'racecar/map':
-            self.point_x = msg.point.x
-            self.point_y = msg.point.y
 
     def scan_callback(self, msg):
         if self.termine:

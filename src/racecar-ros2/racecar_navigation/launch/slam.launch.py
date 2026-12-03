@@ -52,6 +52,7 @@ def launch_setup(context, *args, **kwargs):
             {'use_sim_time': use_sim_time},
             {'Mem/IncrementalMemory': 'false' if localization == 'true' else 'true'},
             {'Mem/InitWMWithAllNodes': 'true' if localization == 'true' else 'false'},
+            {'map_always_update': True},
         ],
         remappings=[
             ('scan', f'{prefix}/scan'),

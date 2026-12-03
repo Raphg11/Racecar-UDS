@@ -47,6 +47,7 @@ class FinalStop(Node):
             return
 
         distance_depart = math.hypot(x - self.depart_x, y - self.depart_y)
+        self.fin_pub.publish(Bool(data=False))
 
         if distance_depart > self.distance_eloigne:
             self.est_parti = True

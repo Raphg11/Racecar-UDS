@@ -63,6 +63,7 @@ class UTurn(Node):
                 self.cap_vise = angle_normalise(cap + math.pi)
                 self.marche_avant = True
             else:
+                self.demi_tour_pub.publish(Bool(data=False))
                 return
 
         self.demi_tour_pub.publish(Bool(data=True))

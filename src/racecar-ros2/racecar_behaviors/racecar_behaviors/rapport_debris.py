@@ -21,6 +21,8 @@ class RapportDebris(Node):
         super().__init__('rapport_debris')
         self.dossier = os.path.expanduser('~/rapport_debris')
         os.makedirs(self.dossier, exist_ok=True)
+        for nom in os.listdir(self.dossier):
+            os.remove(os.path.join(self.dossier, nom))
         self.alpha = 15.0
         self.d_influence = 1.5
         self.resolution = 0.1
@@ -64,6 +66,9 @@ class RapportDebris(Node):
         self.image = msg
 
     def photo_callback(self, msg):
+        for x, y, photo in self.debris:
+            if math.hypot(msg.point.x - x, msg.point.y - y) < 1.0:
+                return
         numero = len(self.debris) + 1
         photo = 'debris_' + str(numero) + '.png'
         if self.image is not None:
@@ -138,7 +143,7 @@ class RapportDebris(Node):
         fond[grille >= 50] = (0, 0, 0)
         toute_la_carte = fond.copy()
 
-        texte = 'debris x y photo trajet longueur_m\n'
+        texte = ''
         numero = 0
         for debris_x, debris_y, photo in self.debris:
             numero = numero + 1
@@ -152,20 +157,16 @@ class RapportDebris(Node):
                 chemin.append((x, y))
             chemin.append((debris_x, debris_y))
 
-            longueur = 0.0
-            for k in range(len(chemin) - 1):
-                longueur = longueur + math.hypot(chemin[k + 1][0] - chemin[k][0], chemin[k + 1][1] - chemin[k][1])
-
             image = fond.copy()
             self.dessiner(image, chemin, debris_x, debris_y)
             self.dessiner(toute_la_carte, chemin, debris_x, debris_y)
-            trajet = 'trajet_' + str(numero) + '.png'
+            trajet = 'trajet_' + str(numero) + '.bmp'
             cv2.imwrite(os.path.join(self.dossier, trajet), cv2.flip(image, 0))
 
-            texte = texte + '%d %.2f %.2f %s %s %.2f\n' % (numero, debris_x, debris_y, photo, trajet, longueur)
+            texte = texte + '%.2f %.2f %s %s\n' % (debris_x, debris_y, photo, trajet)
 
         cv2.imwrite(os.path.join(self.dossier, 'carte_debris.png'), cv2.flip(toute_la_carte, 0))
-        fichier = open(os.path.join(self.dossier, 'debris.txt'), 'w')
+        fichier = open(os.path.join(self.dossier, 'report.txt'), 'w')
         fichier.write(texte)
         fichier.close()
 

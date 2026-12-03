@@ -152,13 +152,9 @@ class BlobDetector(Node):
                     depth = -1
                     if u >= 0 and u < cv_depth.shape[1]:
                         for j in range(0, cv_depth.shape[0]):
-                            if cv_depth[j, u] > 0:
+                            if cv_depth[j, u] > 0 and abs(j - v) < keypoints[i].size / 2:
                                 depth = cv_depth[j, u]
                                 break
-                                # is the depth contained in the blob?
-                                if abs(j-v) < keypoints[i].size/2:
-                                    depth = cv_depth[j, u]
-                                    break
                                 
                     if depth > 0 and (closestObject[2]==0 or depth<closestObject[2]):
                         closestObject[0] = x

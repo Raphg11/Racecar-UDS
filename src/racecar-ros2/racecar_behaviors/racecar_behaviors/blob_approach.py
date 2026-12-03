@@ -123,7 +123,11 @@ class BlobApproach(Node):
                 self.recule = False
 
             if distance < self.distance_photo and abs(angle) < self.tolerance_centrage:
-                self.debris_vus.append(self.debris_dans_carte(robot, debris))
+                position = self.debris_dans_carte(robot, debris)
+                if self.deja_vu(position):
+                    self.phase = 'INACTIF'
+                    return
+                self.debris_vus.append(position)
                 photo = PointStamped()
                 photo.header.frame_id = 'racecar/map'
                 photo.point.x, photo.point.y = self.debris_vus[-1]

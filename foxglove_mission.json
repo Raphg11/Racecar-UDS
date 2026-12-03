@@ -278,11 +278,16 @@
           "layout": {
             "direction": "row",
             "first": "3D!mission",
-            "splitPercentage": 62,
+            "splitPercentage": 55,
             "second": {
               "direction": "column",
               "splitPercentage": 45,
-              "first": "Image!detection",
+              "first": {
+                "direction": "row",
+                "first": "Image!pov",
+                "second": "Image!detection",
+                "splitPercentage": 50
+              },
               "second": {
                 "direction": "column",
                 "splitPercentage": 30,
@@ -327,6 +332,53 @@
           }
         }
       ]
+    },
+    "Image!pov": {
+      "imageMode": {
+        "imageTopic": "/racecar/camera",
+        "calibrationTopic": "/racecar/camera_info"
+      },
+      "cameraState": {
+        "perspective": false,
+        "distance": 18,
+        "phi": 0.01,
+        "thetaOffset": 90,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "foxglovePanelTitle": "Camera du robot"
     }
   },
   "layout": "Tab!main",

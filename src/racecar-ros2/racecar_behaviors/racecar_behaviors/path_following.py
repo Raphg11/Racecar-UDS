@@ -58,7 +58,7 @@ class PathFollowing(Node):
             angle = msg.angle_min + k * msg.angle_increment + math.pi - direction
             x = d * math.cos(angle)
             y = d * math.sin(angle)
-            if x > 0 and abs(y) < 0.3 and x < devant:
+            if x > 0 and abs(y) < 0.2 and x < devant:
                 devant = x
         return devant
 

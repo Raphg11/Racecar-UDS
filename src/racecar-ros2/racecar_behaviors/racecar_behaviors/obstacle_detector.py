@@ -13,9 +13,9 @@ class ObstacleDetector(Node):
         super().__init__('obstacle_detector')
         self.front_stop_dist = 0.75
         self.rear_stop_dist = 0.75
-        self.half_width = 0.25
+        self.half_width = 0.2
         self.lidar_to_rear = 0.25
-        self.side_width = 0.22
+        self.side_width = 0.18
         self.request_timeout = 0.5
 
         self.odom_speed = 0.0

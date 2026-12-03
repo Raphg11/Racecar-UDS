@@ -11,8 +11,8 @@ from racecar_behaviors.behavior_utils import temps_du_scan, angle_normalise, esp
 class BackUp(Node):
     def __init__(self):
         super().__init__('back_up')
-        self.duree_bloque = 1.0
-        self.duree_recul = 1.5
+        self.duree_bloque = 0.5
+        self.duree_recul = 2.0
         self.vitesse = 0.3
         self.max_steering = 0.52
 
@@ -57,7 +57,7 @@ class BackUp(Node):
         derriere = espace_devant_derriere(msg)[1]
 
         if self.debut_recul is not None:
-            if temps - self.debut_recul > self.duree_recul or derriere < 0.8:
+            if temps - self.debut_recul > self.duree_recul or derriere < 0.75:
                 self.debut_recul = None
                 self.debut_bloque = None
                 return

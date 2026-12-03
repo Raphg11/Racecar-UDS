@@ -13,7 +13,7 @@ from racecar_behaviors.behavior_utils import angle_normalise, limiter, position_
 class PathFollowing(Node):
     def __init__(self):
         super().__init__('path_following')
-        self.max_speed = 1.0
+        self.max_speed = 0.5
         self.max_steering = 0.52
         self.L = 0.325
         self.distance_visee = 1.2

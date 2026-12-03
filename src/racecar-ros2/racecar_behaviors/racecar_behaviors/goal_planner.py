@@ -133,8 +133,8 @@ class GoalPlanner(Node):
         super().__init__('goal_planner')
         self.alpha = 15.0
         self.d_influence = 1.5
-        self.resolution = 0.2
-        self.marge = 0.35
+        self.resolution = 0.1
+        self.marge = 0.45
 
         self.libre = None
         self.origine_x = 0.0

@@ -23,8 +23,8 @@ class RapportDebris(Node):
         os.makedirs(self.dossier, exist_ok=True)
         self.alpha = 15.0
         self.d_influence = 1.5
-        self.resolution = 0.2
-        self.marge = 0.35
+        self.resolution = 0.1
+        self.marge = 0.45
 
         self.bridge = CvBridge()
         self.image = None

@@ -10,11 +10,8 @@ from launch.launch_context import LaunchContext
 
 
 def launch_setup(context: LaunchContext, *args, **kwargs):
-    # Declare launch arguments
     prefix = LaunchConfiguration("prefix").perform(context)
     min_area = LaunchConfiguration("min_area").perform(context)
-    # problematique = LaunchConfiguration("problematique").perform(context)  # NOTE: Unused.
-    # navigation = LaunchConfiguration("navigation").perform(context)  # NOTE: Unused.
 
     path_following_node = Node(
         package="racecar_behaviors",
@@ -24,7 +21,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_6"),
             ("/scan", f"/{prefix}/scan"),
-            ("/odom", f"/{prefix}/odom/filtered"),
         ],
     )
 
@@ -55,7 +51,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         remappings=[
             ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_4"),
             ("/scan", f"/{prefix}/scan"),
-            ("/odom", f"/{prefix}/odom/filtered"),
             ("/cmd_vel_suivi", f"/{prefix}/cmd_vel_abtr_6"),
             ("/cmd_vel_urgence", f"/{prefix}/cmd_vel_abtr_1"),
         ],
@@ -101,17 +96,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         ],
     )
 
-    start_gate_node = Node(
-        package="racecar_behaviors",
-        executable="start_gate",
-        name="start_gate",
-        output="screen",
-        remappings=[
-            ("/cmd_vel", f"/{prefix}/cmd_vel_abtr_0"),
-            ("/start", f"/{prefix}/start"),
-        ],
-    )
-
     rapport_debris_node = Node(
         package="racecar_behaviors",
         executable="rapport_debris",
@@ -126,7 +110,6 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         launch_arguments={"prefix": prefix, "min_area": min_area}.items(),
     )
 
-    # Priorites : 0 manette (LB+LT, ou commande go), 1 arret d'urgence, 2 arret final, 3 demi-tour, 4 recul, 5 debris, 6 suivi de piste
     return [
         obstacle_detector_node,
         final_stop_node,
@@ -141,26 +124,9 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
 
 
 def generate_launch_description():
-    # Declare launch arguments
-    prefix_arg = DeclareLaunchArgument(
-        "prefix", default_value="racecar", description="Namespace"
-    )
-    problematique_arg = DeclareLaunchArgument(
-        "problematique", default_value="false", choices=["true", "false"]
-    )  # NOTE: Unused.
-    navigation_arg = DeclareLaunchArgument(
-        "navigation", default_value="false", choices=["true", "false"]
-    )  # NOTE: Unused.
-    # uturn_x_arg = DeclareLaunchArgument("uturn_x", default_value="999")  # NOTE: Unused.
-    # uturn_y_arg = DeclareLaunchArgument("uturn_y", default_value="999")  # NOTE: Unused.
-    # fixed_frame_id_arg = DeclareLaunchArgument("fixed_frame_id", default_value="odom")  # NOTE: Unused.
-
-    # Add nodes to launch description
     return LaunchDescription(
         [
-            prefix_arg,
-            problematique_arg,
-            navigation_arg,
+            DeclareLaunchArgument("prefix", default_value="racecar"),
             DeclareLaunchArgument("min_area", default_value="40"),
             OpaqueFunction(function=launch_setup),
         ]

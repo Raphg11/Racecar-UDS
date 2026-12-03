@@ -11,7 +11,6 @@ racecar_behaviors
     racecar_behaviors/final_stop.py        arret au point de depart
     racecar_behaviors/rapport_debris.py    rapport de fin de mission (photos, trajets, debris.txt)
     racecar_behaviors/behavior_utils.py    fonctions communes aux comportements
-    racecar_behaviors/start_gate.py        non utilise
   Modifies
     racecar_behaviors/obstacle_detector.py arret a 0.75 m devant/derriere selon le sens du mouvement
     racecar_behaviors/blob_detector.py     position 3D du debris corrigee

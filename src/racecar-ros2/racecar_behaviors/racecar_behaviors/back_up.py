@@ -5,20 +5,17 @@ import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
-from nav_msgs.msg import Odometry
 from racecar_behaviors.behavior_utils import temps_du_scan, espace_devant_derriere
 
 
 class BackUp(Node):
     def __init__(self):
         super().__init__('back_up')
-        self.espace_bloque = 0.9
         self.duree_bloque = 1.0
         self.duree_recul = 1.5
         self.vitesse = 0.3
         self.max_steering = 0.52
 
-        self.vitesse_mesuree = 0.0
         self.debut_bloque = None
         self.debut_recul = None
         self.braquage = 0.0
@@ -26,7 +23,6 @@ class BackUp(Node):
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
-        self.odom_sub = self.create_subscription(Odometry, 'odom', self.odom_callback, 1)
         self.suivi_sub = self.create_subscription(Twist, 'cmd_vel_suivi', self.suivi_callback, 1)
         self.urgence_sub = self.create_subscription(Twist, 'cmd_vel_urgence', self.urgence_callback, 1)
         self.temps = None
@@ -37,9 +33,6 @@ class BackUp(Node):
 
     def suivi_callback(self, msg):
         self.braquage_voulu = msg.angular.z
-
-    def odom_callback(self, msg):
-        self.vitesse_mesuree = msg.twist.twist.linear.x
 
     def cote_le_plus_libre(self, msg):
         gauche = 0.0
@@ -62,7 +55,7 @@ class BackUp(Node):
     def scan_callback(self, msg):
         temps = temps_du_scan(msg)
         self.temps = temps
-        devant, derriere = espace_devant_derriere(msg)
+        derriere = espace_devant_derriere(msg)[1]
 
         if self.debut_recul is not None:
             if temps - self.debut_recul > self.duree_recul or derriere < 0.8:
@@ -75,8 +68,7 @@ class BackUp(Node):
             self.cmd_vel_pub.publish(twist)
             return
 
-        arret_urgence = self.temps_urgence is not None and temps - self.temps_urgence < 0.3
-        bloque = arret_urgence
+        bloque = self.temps_urgence is not None and temps - self.temps_urgence < 0.3
         if not bloque:
             self.debut_bloque = None
             return

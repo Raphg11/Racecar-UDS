@@ -33,13 +33,10 @@ setup(
             'obstacle_detector = racecar_behaviors.obstacle_detector:main',
             'path_following = racecar_behaviors.path_following:main',
             'u_turn = racecar_behaviors.u_turn:main',
-            'u_turn_goal = racecar_behaviors.u_turn_goal:main',
             'blob_approach = racecar_behaviors.blob_approach:main',
             'final_stop = racecar_behaviors.final_stop:main',
             'back_up = racecar_behaviors.back_up:main',
-            'start_gate = racecar_behaviors.start_gate:main',
             'rapport_debris = racecar_behaviors.rapport_debris:main',
-
         ],
     },
 )

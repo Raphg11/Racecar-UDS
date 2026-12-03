@@ -43,7 +43,7 @@ def launch_setup(context, *args, **kwargs):
             {'Grid/CellSize': '0.1'},
             {'Reg/Force3DoF': 'true'},
             {'Reg/Strategy': '1'},
-            {'DbSqlite3/InMemory': 'true'},
+            {'DbSqlite3/InMemory': 'false'},
             {'RGBD/OptimizeFromGraphEnd': 'false'},
             {'RGBD/ProximityMaxGraphDepth': '0'},
             {'RGBD/SavedLocalizationIgnored': 'true'},

@@ -30,7 +30,6 @@ class ArduinoCommunicationNode : public rclcpp::Node
     // Constructor
     ArduinoCommunicationNode() : Node("pb2ros") // is a Node
     {
-        // Port configurable via paramètre ROS (défaut : chemin stable by-id de l'Arduino CH340)
         port = this->declare_parameter<std::string>("serial_port", port);
 
         RCLCPP_INFO(this->get_logger(), "Connecting to Arduino on port: %s", port.c_str());
@@ -145,14 +144,13 @@ class ArduinoCommunicationNode : public rclcpp::Node
 
             my_serialp->readline(msgbuffer, MAX_MSG_LEN, ">"); // readuntil the end of a message
 
-            // Garde-fou : ignorer les trames incomplètes ou corrompues (bruit au démarrage, reset de l'Arduino...)
             size_t start = msgbuffer.rfind('<');
             if (start == std::string::npos || msgbuffer.empty() || msgbuffer.back() != '>') {
                 RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
                                      "Trame Arduino incomplete ignoree");
                 return;
             }
-            std::string frame = msgbuffer.substr(start + 1, msgbuffer.size() - start - 2); // contenu entre < et >
+            std::string frame = msgbuffer.substr(start + 1, msgbuffer.size() - start - 2);
 
             // parse the message between Id and message parts
             int nbMsgs = parseMsg(&frame[0], msgids, msgs);
@@ -169,11 +167,11 @@ class ArduinoCommunicationNode : public rclcpp::Node
                 return;
             }
 
-            size_t nbBytes = charsToBytes(msgs[0], bufferin); // convert to bytes for decoding
+            size_t nbBytes = charsToBytes(msgs[0], bufferin);
 
             pb_istream_t istream = pb_istream_from_buffer(
                 bufferin,
-                nbBytes); // seting up decoding stream with the actual size of the incoming message
+                nbBytes);
             if (!pb_decode(&istream, FloatArray_fields, &message)) // actualy try to decode message
             {
                 const char *error = PB_GET_ERROR(&istream);
@@ -215,7 +213,7 @@ class ArduinoCommunicationNode : public rclcpp::Node
             char *msg = strtok(NULL, "|");
 
             msgIds[i] = (id != NULL) ? atoi(id) : -1;
-            outStrings[i] = msg; // peut etre NULL si la trame est invalide
+            outStrings[i] = msg;
         }
 
         return ind;

@@ -37,10 +37,10 @@ def multiply_transforms(trans1, rot1, trans2, rot2):
 
 def brushfire(occupancyGrid):
     mapOfWorld = np.zeros(occupancyGrid.shape, dtype=int)
-    mapOfWorld[occupancyGrid==100] = -1 # set all unknowns and obstacles to -1
+    mapOfWorld[occupancyGrid==100] = -1
     mapOfWorld[occupancyGrid==-1] = -1
 
-    front = mapOfWorld == -1          # au départ, le front = les obstacles
+    front = mapOfWorld == -1
     valeur = 1
     H, W = mapOfWorld.shape
 
@@ -48,8 +48,7 @@ def brushfire(occupancyGrid):
         new_front = np.zeros(mapOfWorld.shape, dtype=bool)
         for i in range(H):
             for j in range(W):
-                if mapOfWorld[i, j] == 0:     # cellule pas encore visitée
-                    # un de ses 4 voisins fait-il partie du front ?
+                if mapOfWorld[i, j] == 0:
                     if (i > 0   and front[i-1, j]) or \
                        (i < H-1 and front[i+1, j]) or \
                        (j > 0   and front[i, j-1]) or \

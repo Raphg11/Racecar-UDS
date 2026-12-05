@@ -14,7 +14,6 @@ sensor_fusion:
 
     imu0: /racecar/imu
     #TODO: choose write parametres to fuse IMU 
-    # IMU : vitesse de rotation en lacet (vyaw) seulement
     imu0_config: [false, false, false,
                   false, false, false,
                   false, false, false,
@@ -28,7 +27,6 @@ sensor_fusion:
 
     odom0: /racecar/odom
     #TODO: choose write parametres to fuse wheel odom
-    # Odometrie des roues : vitesses vx et vy seulement (le cap vient de l'IMU)
     odom0_config: [false, false, false,
                   false, false, false,
                   true,  true,  false,

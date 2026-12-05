@@ -61,14 +61,12 @@ const float pos_ki     = 1.0;
 const float pos_ei_sat = 10000.0;
 const float vel_filter_omega = 7.0f;
 
-// Pour APP4
 const float vel_k2 = 8.242f;
 const float vel_ubar = 4.20f;
 
-// Comparison targets [us]
-const unsigned long period_ctl_us      = 2000;    // 500 Hz internal PID loop
-const unsigned long period_com_us      = 20000;   // 50 Hz ROS communication
-const unsigned long period_watchdog_us = 1000000; // 1 s max without a command
+const unsigned long period_ctl_us      = 2000;
+const unsigned long period_com_us      = 20000;
+const unsigned long period_watchdog_us = 1000000;
 
 // Hardware min-zero-max range for the steering servo and the drive
 const int min_str_angle = 45;
@@ -78,7 +76,7 @@ const int pwm_min_dri   = -511;
 const int pwm_zer_dri   = 0;
 const int pwm_max_dri   = 511;
 
-const int dri_wakeup_us = 20; // [us] fixed H-bridge wake pulse
+const int dri_wakeup_us = 20;
 
 // Units Conversion
 const double batteryV             = 8;
@@ -111,7 +109,6 @@ float pos_now = 0;
 float vel_now = 0;
 float vel_old = 0;
 
-// belm2371 a modifié
 float pos_old = 0;
 
 float vel_error_int = 0;
@@ -119,14 +116,13 @@ float pos_error_int = 0;
 float vel_cmd_filtered = 0.0f;
 
 // Loop timing
-// time_ = recorded micros() value, period_ = comparison target, dt_ = measured delta
 unsigned long time_now_us      = 0;
 unsigned long time_last_ctl_us = 0;
 unsigned long time_last_com_us = 0;
-unsigned long time_last_cmd_us = 0; // watchdog: last received command
+unsigned long time_last_cmd_us = 0;
 unsigned long dt_ctl_us        = 0;
 unsigned long dt_com_us        = 0;
-unsigned long dt_pause_us      = 0; // duration of the last sensorsCallback
+unsigned long dt_pause_us      = 0;
 float dt_ctl_ms = 0 ;
 float dt_com_ms = 0 ;
 
@@ -328,8 +324,7 @@ const unsigned long baud_rate = 115200;
 // Controller One tick
 ///////////////////////////////////////////////////////////////////
 
-// A faire APP2 !!!!!!!!!!!!!!!!
-void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
+void ctl(float dt_ctl_ms)
 {
     ///////////////////////////////////////////////
     // STEERING CONTROL
@@ -354,8 +349,8 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
     // TODO: VOUS DEVEZ COMPLETEZ LA DERIVEE FILTRE ICI
     float vel_raw = (enc_now - enc_old) * tick2m / dt_ctl_ms * 1000.0f;
     float dt = dt_ctl_ms * 0.001f;
-    float alpha   = filter_rc / (filter_rc + dt);       // TODO
-    float vel_fil = alpha * vel_old + (1.0f - alpha) * vel_raw; // Filter TODO
+    float alpha   = filter_rc / (filter_rc + dt);
+    float vel_fil = alpha * vel_old + (1.0f - alpha) * vel_raw;
 
     // Propulsion Controllers
 
@@ -384,7 +379,6 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
     //////////////////////////////////////////////////////
     else if (ctl_mode == 2)
     {
-        //Option 2
         // Low-level Velocity control
         // Commands received in [m/sec] setpoints
 
@@ -396,19 +390,13 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
 
         vel_error     = vel_ref - vel_fil;
 
-        // intégrale
         vel_error_int += vel_error * dt;
 
-        // Saturation
         if (vel_error_int > 1000.0f) vel_error_int = 1000.0f;
         if (vel_error_int < -1000.0f) vel_error_int = -1000.0f;
 
-        // Dérivée
         float vel_error_ddt = (vel_fil - vel_old) / dt;
 
-        // =====================================================
-        // PI vitesse
-        // =====================================================
 
         float vel_cmd_raw =
             vel_kp * vel_error
@@ -416,17 +404,9 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
             - vel_kd * vel_error_ddt;
 
 
-        // =====================================================
-        // Filtre passe-bas du premier ordre
-        //
-        // F(s) = omega_f / (s + omega_f)
-        //
-        // tau_f = 1 / omega_f
-        // =====================================================
 
         float tau_f = 1.0f / vel_filter_omega;
 
-        // Discrétisation avec le vrai dt mesuré
         float alpha_cmd = tau_f / (tau_f + dt);
 
         vel_cmd_filtered =
@@ -434,7 +414,6 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
             + (1.0f - alpha_cmd) * vel_cmd_raw;
 
 
-        // Commande envoyée au moteur
         dri_cmd = vel_cmd_filtered;
 
         dri_pwm = cmd2pwm(dri_cmd);
@@ -451,18 +430,17 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
         // TODO: VOUS DEVEZ COMPLETEZ LE CONTROLLEUR SUIVANT
         pos_ref       = dri_ref;
 
-        pos_error     = pos_ref - pos_now; // TODO
+        pos_error     = pos_ref - pos_now;
 
-        pos_error_int += pos_error * dt; // TODO
+        pos_error_int += pos_error * dt;
         
-        //Anti-windup saturation
         if (pos_error_int > pos_ei_sat) pos_error_int = pos_ei_sat;
         if (pos_error_int < -pos_ei_sat) pos_error_int = -pos_ei_sat;
 
-        pos_error_ddt = (pos_now - pos_old) / dt; // TODO
+        pos_error_ddt = (pos_now - pos_old) / dt;
 
 
-        dri_cmd = pos_kp * pos_error + pos_ki * pos_error_int - pos_kd * pos_error_ddt; // TODO
+        dri_cmd = pos_kp * pos_error + pos_ki * pos_error_int - pos_kd * pos_error_ddt;
 
         dri_pwm = cmd2pwm(dri_cmd);
 
@@ -474,8 +452,8 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
         // Reset encoder counts
 
         clearEncoderCount();
-        enc_now       = readEncoder(); // counter is 0 now: no false speed step next tick
-        enc_last_com = enc_now;       // same for data[9] (distance since last publish)
+        enc_now       = readEncoder();
+        enc_last_com = enc_now;
 
         // reset integral actions
         vel_error_int = 0;
@@ -485,13 +463,11 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
     }
     else if (ctl_mode == 5)
     {
-        // Controle en vitesse pour APP4 cruse control
 
         float vel_ref   = dri_ref;            
         float vel_error = vel_ref - vel_fil;  
         
         dri_cmd = vel_ubar + vel_k2 * vel_error;
-        // Conversion en PWM
         dri_pwm = cmd2pwm(dri_cmd);
     }
     ////////////////////////////////////////////////////////
@@ -549,7 +525,7 @@ void setup()
 
 void loop()
 {
-    time_now_us = micros(); // [us] 4 us resolution; wraps after 71.6 min (unsigned differences stay correct)
+    time_now_us = micros();
 
     /////////////////////////////////////////////////////////////
     // Watchdog: stop the car if no recent communication from ROS
@@ -568,19 +544,15 @@ void loop()
 
     dt_ctl_us = time_now_us - time_last_ctl_us;
 
-    if (dt_ctl_us > period_ctl_us) // 500 Hz control tick
+    if (dt_ctl_us > period_ctl_us)
     {
         time_last_ctl_us = time_now_us;
 
         dt_ctl_ms = dt_ctl_us * 0.001f;
 
-        // one control tick, dt in [ms]
         ctl(dt_ctl_ms);
     }
 
-    ////////////////////////////////////////
-    // Receive commands from ROS
-    ///////////////////////////////////////
 
     if (inCmdComplete)
     {
@@ -609,13 +581,10 @@ void loop()
 
     dt_com_us = time_now_us - time_last_com_us;
 
-    ////////////////////////////////////////
-    // Publish sensors data
-    ///////////////////////////////////////
 
-    if (dt_com_us > period_com_us) // 50 Hz communication tick
+    if (dt_com_us > period_com_us)
     {
-        unsigned long time_pause_us = micros(); // clock at the start of sensorsCallback
+        unsigned long time_pause_us = micros();
         sensorsCallback(dt_com_us);
         dt_pause_us      = micros() - time_pause_us;
         time_last_com_us = time_now_us;
@@ -637,7 +606,7 @@ void cmdCallback()
 
 void sensorsCallback(unsigned long dt_com_us)
 {
-    sensorsMsg.data_count = 19; // do not change: pb2roscpp and arduino_sensors expect exactly 19 floats
+    sensorsMsg.data_count = 19;
     sensorsMsg.data[0]    = pos_now; // wheel position in m
     sensorsMsg.data[1]    = vel_old; // wheel velocity in m/sec
 
@@ -645,14 +614,12 @@ void sensorsCallback(unsigned long dt_com_us)
     sensorsMsg.data[2] = (float)dri_ref; // set point received by arduino
     sensorsMsg.data[3] = (float)dri_cmd; // drive set point in volts
     sensorsMsg.data[4] = (float)dt_ctl_ms;
-    // sensorsMsg.data[4] = (float)dri_pwm;            // drive set point in pwm
-    // sensorsMsg.data[5] = (float)enc_now;            // raw encoder counts
     sensorsMsg.data[5] = (float)dt_pause_us;
     sensorsMsg.data[6] = (float)str_ref;            // steering angle (don't remove/change, used for GRO830)
     sensorsMsg.data[7] = (float)(ctl_mode);         // for com debug
-    sensorsMsg.data[8] = (float)dt_com_us * 0.001f; // [ms] time elapsed since last publish (don't remove/change, used for GRO830)
+    sensorsMsg.data[8] = (float)dt_com_us * 0.001f;
     sensorsMsg.data[9] =
-        (enc_now - enc_last_com) * tick2m; // distance travelled since last publish (don't remove/change, used for GRO830)
+        (enc_now - enc_last_com) * tick2m;
 
 // Read IMU (don't remove/change, used for GRO830)
 #ifdef IMU

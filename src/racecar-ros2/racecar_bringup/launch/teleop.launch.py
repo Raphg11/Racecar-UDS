@@ -46,7 +46,6 @@ def generate_launch_description():
             output='screen',
         ),
 
-        # Estimation de la position dans le corridor (laser_y, laser_theta) a partir du LiDAR
         Node(
             package='racecar_autopilot',
             executable='wall_estimator',

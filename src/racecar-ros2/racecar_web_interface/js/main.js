@@ -1,4 +1,3 @@
-// On ouvre les trucs en memoire de la page de login
 let IpSauvegarde = sessionStorage.getItem('racecar_ip');
 let NomSauvegarde = sessionStorage.getItem('racecar_user');
 let avance = 0;
@@ -32,7 +31,7 @@ btnConnect.addEventListener('click',function() {
  
 });
 btnEffacer.addEventListener('click', function() {
-    boiteStatut.value = ''; // Vide la boîte de texte
+    boiteStatut.value = '';
 });
  
 btnAvancez.addEventListener('click', function() {
@@ -53,30 +52,23 @@ deconnectionbtn.addEventListener('click', function(){
     deconnection();
 });
  
-connectROS(); //directement executer la fonction de connexion
+connectROS();
  
 // Calls added inside the anynonymous function are triggered after the page is loaded
-//$(document).ready(() => {document.getElementById("log").value = "Default text\n"});
  
-//Creation du joystick
 console.log("Initialisation du joystick...");
 ajouterStatut("Initialisation du joystick...")
 let joystick;
 const zone = document.getElementById('zoneJoystick');
  
-//if (btnAvancez.disabled == false) {
  
     joystick = new VirtualJoystick({
         container: zone,
         mouseSupport: true,
         limitStickTravel: true,
         stickRadius: 50,
-        // stationaryBase: true,
-        // baseX: zone.offsetWidth / 2,
-        // baseY: 100 //
     });
  
-//}
  
  
  
@@ -151,6 +143,6 @@ function deconnection(){
     }
    
     sessionStorage.clear();
-    window.location.href = 'login.html'; //rediriger
+    window.location.href = 'login.html';
 }
  

@@ -57,7 +57,7 @@ class BlobDetector(Node):
         
         # Set Area filtering parameters 
         params.filterByArea = True
-        params.minArea = 1000
+        params.minArea = float(self.declare_parameter('min_area', 1000).value)
         params.maxArea = 5000000000
           
         # Set Circularity filtering parameters 
@@ -152,13 +152,9 @@ class BlobDetector(Node):
                     depth = -1
                     if u >= 0 and u < cv_depth.shape[1]:
                         for j in range(0, cv_depth.shape[0]):
-                            if cv_depth[j, u] > 0:
+                            if cv_depth[j, u] > 0 and abs(j - v) < keypoints[i].size:
                                 depth = cv_depth[j, u]
                                 break
-                                # is the depth contained in the blob?
-                                if abs(j-v) < keypoints[i].size/2:
-                                    depth = cv_depth[j, u]
-                                    break
                                 
                     if depth > 0 and (closestObject[2]==0 or depth<closestObject[2]):
                         closestObject[0] = x
@@ -168,7 +164,7 @@ class BlobDetector(Node):
         # We process only the closest object detected
         if closestObject[2] > 0:
             # assuming the object is circular, use center of the object as position
-            transObj = (closestObject[0], closestObject[1], closestObject[2])
+            transObj = (closestObject[0] * closestObject[2], closestObject[1] * closestObject[2], closestObject[2])
             rotObj = tf_transformations.quaternion_from_euler(0, np.pi/2, -np.pi/2)
             transform = TransformStamped()
             transform.child_frame_id = self.object_frame_id

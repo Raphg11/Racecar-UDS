@@ -44,7 +44,8 @@ def launch_setup(context, *args, **kwargs):
         remappings=[('image', 'raspicam_node/image'), ('camera_info', 'racecar/camera_info'),
                     ('depth', 'raspicam_node/depth_registered')],
         parameters=[{'map_frame_id': 'racecar/odom/filtered', 'frame_id': 'racecar/base_footprint',
-                     'object_frame_id': 'racecar/object', 'color_hue': 160}]
+                     'object_frame_id': 'racecar/object', 'color_hue': 120,
+                     'min_area': int(LaunchConfiguration('min_area').perform(context))}]
     )
 
     # Define debug nodes
@@ -110,11 +111,13 @@ def generate_launch_description():
     # Declare launch arguments
     prefix_arg = DeclareLaunchArgument('prefix', default_value='racecar')
     debug_arg = DeclareLaunchArgument('debug', default_value='false')
+    min_area_arg = DeclareLaunchArgument('min_area', default_value='1000')
 
     # Define launch description
     ld = LaunchDescription([
         prefix_arg,
         debug_arg,
+        min_area_arg,
         OpaqueFunction(function=launch_setup)
     ])
 

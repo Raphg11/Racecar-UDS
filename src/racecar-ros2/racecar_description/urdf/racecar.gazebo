@@ -86,6 +86,8 @@
       <wheel_base>0.325</wheel_base>
       <wheel_radius>0.05</wheel_radius>
       <steering_limit>0.667</steering_limit>
+      <!-- Gain P du braquage : 1.0 par defaut = ~1 s pour braquer, beaucoup plus lent qu'un vrai servo -->
+      <steer_p_gain>10.0</steer_p_gain>
       <topic>$(arg prefix)/cmd_vel_to_gz</topic>
       <child_frame_id>$(arg prefix)/base_footprint</child_frame_id>
       <publish_tf>false</publish_tf>

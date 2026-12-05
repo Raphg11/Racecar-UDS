@@ -19,10 +19,7 @@ class CmdVelGazebo(Node):
   def callback(self, m):
     out = Twist()
     out.linear.x = m.linear.x
-    if m.linear.x < 0.0 :
-      out.angular.z = -m.angular.z
-    else:
-      out.angular.z = m.angular.z
+    out.angular.z = m.linear.x * math.tan(m.angular.z) / self.L
 
     self.pub.publish(out)
 

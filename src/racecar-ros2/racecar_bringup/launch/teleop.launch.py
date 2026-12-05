@@ -46,6 +46,14 @@ def generate_launch_description():
             output='screen',
         ),
 
+        Node(
+            package='racecar_autopilot',
+            executable='wall_estimator',
+            name='wall_estimator',
+            output='screen',
+            remappings=[('/scan', '/racecar/scan')],
+        ),
+
         TimerAction(
             period=5.0,  # Adjust the delay duration as needed (in seconds)
             actions=[

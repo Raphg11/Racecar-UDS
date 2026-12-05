@@ -1,46 +1,95 @@
 #!/usr/bin/env python
 
+import math
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
-import numpy as np
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import Path
+from tf2_ros import Buffer, TransformListener
+from racecar_behaviors.behavior_utils import angle_normalise, limiter, position_robot, espace_devant_derriere
+
 
 class PathFollowing(Node):
     def __init__(self):
         super().__init__('path_following')
-        self.angle_div = self.declare_parameter('angle_div', 8).value
-        self.distance = self.declare_parameter('distance', 0.7).value
-        self.distance_short = self.declare_parameter('distance_short', 0.45).value
-        self.max_speed = self.declare_parameter('max_speed', 1).value
-        self.max_steering = self.declare_parameter('max_steering', 0.37).value
+        self.max_speed = 0.5
+        self.max_steering = 0.52
+        self.L = 0.325
+        self.distance_visee = 1.2
+        self.chemin = []
+        self.recule = False
+
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
-        self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
-        self.odom_sub = self.create_subscription(Odometry, 'odom', self.odom_callback, 1)
+        self.create_subscription(LaserScan, 'scan', self.scan_callback, 1)
+        self.create_subscription(Path, 'plan', self.plan_callback, 1)
+
+    def plan_callback(self, msg):
+        self.chemin = []
+        for pose in msg.poses:
+            self.chemin.append((pose.pose.position.x, pose.pose.position.y))
+
+    def point_vise(self, x, y):
+        plus_proche = 0
+        distance_min = math.inf
+        for k in range(len(self.chemin)):
+            d = math.hypot(self.chemin[k][0] - x, self.chemin[k][1] - y)
+            if d < distance_min:
+                distance_min = d
+                plus_proche = k
+
+        k = plus_proche
+        while k < len(self.chemin) - 1:
+            d = math.hypot(self.chemin[k][0] - x, self.chemin[k][1] - y)
+            if d >= self.distance_visee:
+                break
+            k = k + 1
+        return self.chemin[k]
 
     def scan_callback(self, msg):
-        
-        # Because the lidar is oriented backward on the racecar, 
-        # if we want the middle value of the ranges to be forward:
-        #l2 = len(msg.ranges)/2;
-        #ranges = msg.ranges[l2:len(msg.ranges)] + msg.ranges[0:l2]
-        
         twist = Twist()
-        twist.linear.x = float(self.max_speed)
-        twist.angular.z = 0.0
-           
+        robot = position_robot(self.tf_buffer)
+        if robot is None or len(self.chemin) < 2:
+            self.cmd_vel_pub.publish(twist)
+            return
+        x, y, cap = robot
+
+        px, py = self.point_vise(x, y)
+        angle = angle_normalise(math.atan2(py - y, px - x) - cap)
+        d = math.hypot(px - x, py - y)
+        if d < 0.3:
+            d = 0.3
+        braquage = math.atan(2 * self.L * math.sin(angle) / d)
+        braquage = limiter(braquage, -self.max_steering, self.max_steering)
+
+        derriere = espace_devant_derriere(msg)[1]
+        vitesse = self.max_speed
+
+        if abs(angle) > math.radians(100):
+            self.recule = True
+        if abs(angle) < math.radians(70):
+            self.recule = False
+        if self.recule and derriere > 0.85:
+            vitesse = -0.3
+            if angle > 0:
+                braquage = -self.max_steering
+            else:
+                braquage = self.max_steering
+
+        twist.linear.x = float(vitesse)
+        twist.angular.z = float(braquage)
         self.cmd_vel_pub.publish(twist)
 
-    def odom_callback(self, msg):
-        self.get_logger().info('Current speed: %f' % msg.twist.twist.linear.x)
 
 def main(args=None):
     rclpy.init(args=args)
-    path_following = PathFollowing()
-    rclpy.spin(path_following)
+    node = PathFollowing()
+    rclpy.spin(node)
     rclpy.shutdown()
+
 
 if __name__ == '__main__':
     main()

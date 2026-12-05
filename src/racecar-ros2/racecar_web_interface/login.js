@@ -1,9 +1,9 @@
 const usernamevalue = "Racecar11"
 const passwordvalue = "Raphestbo";
-
-
+ 
+ 
 let connected = false;
-
+ 
 function verifyconnection()
 {
     let username = document.getElementById('Username').value;
@@ -12,12 +12,11 @@ function verifyconnection()
     if (username == usernamevalue) {
         if (password == passwordvalue){
             document.getElementById('connectionstate').innerText = "Connecté";
-
-            //stocker les datas
+ 
             sessionStorage.setItem('racecar_user', username);
             sessionStorage.setItem('racecar_ip', ip);
-
-            window.location.href = 'index.html'; //rediriger
+ 
+            window.location.href = 'index.html';
             return true;
         }
         document.getElementById('connectionstate').innerText = "Erreur d'identifiant";
@@ -27,12 +26,12 @@ function verifyconnection()
     return false;
  
 }
-
-
+ 
+ 
 const btnconnexion = document.getElementById('btnconnection');
-
-
+ 
+ 
 btnconnexion.addEventListener('click', function(){
     connected = verifyconnection();
-    
+   
 })

@@ -62,9 +62,9 @@
           </sphere>
         </geometry>
         <material>
-          <ambient>1 0 1 1</ambient>
-          <diffuse>1 0 1 1</diffuse>
-          <specular>1 0 1 1</specular>
+          <ambient>0 0 1 1</ambient>
+          <diffuse>0 0 1 1</diffuse>
+          <specular>0 0 1 1</specular>
         </material>
       </visual>
     </link>
@@ -89,9 +89,9 @@
           </sphere>
         </geometry>
         <material>
-          <ambient>1 0 1 1</ambient>
-          <diffuse>1 0 1 1</diffuse>
-          <specular>1 0 1 1</specular>
+          <ambient>0 0 1 1</ambient>
+          <diffuse>0 0 1 1</diffuse>
+          <specular>0 0 1 1</specular>
         </material>
       </visual>
     </link>
@@ -116,9 +116,9 @@
           </sphere>
         </geometry>
         <material>
-          <ambient>1 0 1 1</ambient>
-          <diffuse>1 0 1 1</diffuse>
-          <specular>1 0 1 1</specular>
+          <ambient>0 0 1 1</ambient>
+          <diffuse>0 0 1 1</diffuse>
+          <specular>0 0 1 1</specular>
         </material>
       </visual>
     </link>
@@ -143,9 +143,9 @@
           </sphere>
         </geometry>
         <material>
-          <ambient>1 0 1 1</ambient>
-          <diffuse>1 0 1 1</diffuse>
-          <specular>1 0 1 1</specular>
+          <ambient>0 0 1 1</ambient>
+          <diffuse>0 0 1 1</diffuse>
+          <specular>0 0 1 1</specular>
         </material>
       </visual>
     </link>

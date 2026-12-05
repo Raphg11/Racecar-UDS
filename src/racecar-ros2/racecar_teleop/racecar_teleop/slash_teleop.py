@@ -78,13 +78,14 @@ class Teleop(Node):
 
             # If right trigger is active
             elif joy_msg.buttons[7]:  # RT (mode D)
-                """
-                GRO501-1: closed-loop position fixed @ X m, open-loop
-                steering, where X is determined "on-site".
-                """
-                self.cmd_msg.linear.x = 3.0  # [m]
+                if propulsion_user_input > 0.2:
+                    self.cmd_msg.linear.x = 0.4
+                elif propulsion_user_input < -0.2:
+                    self.cmd_msg.linear.x = -0.4
+                else:
+                    self.cmd_msg.linear.x = 0.0
                 self.cmd_msg.angular.z = steering_user_input * self.cmd2rad
-                self.cmd_msg.linear.z = 2.0  # CtrlChoice
+                self.cmd_msg.linear.z = 0.0
 
             # If button A is active
             elif joy_msg.buttons[1]:
@@ -93,13 +94,6 @@ class Teleop(Node):
                 self.cmd_msg.angular.z = steering_user_input  # [m]
                 self.cmd_msg.linear.z = 3.0  # Control mode
 
-            # If button B is active
-            #elif joy_msg.buttons[2]:
-            #    # Closed-loop position, Closed-loop steering
-            #    self.cmd_msg.linear.x = propulsion_user_input  # [m]
-            #    self.cmd_msg.angular.z = steering_user_input  # [m]
-            #    self.cmd_msg.linear.z = 4.0  # Control mode
-
             # If button x is active
             elif joy_msg.buttons[0]:
                 # Autopilot at a fixed 2 m/s, zero lateral ref (same high-level mode as A)
@@ -107,51 +101,39 @@ class Teleop(Node):
                 self.cmd_msg.angular.z = 0.0  # [m]
                 self.cmd_msg.linear.z = 3.0  # Control mode
 
-            # If button y is active
+            # If button B is active
             elif joy_msg.buttons[2]:
-                # Reset Encoder
-                self.cmd_msg.linear.x = 0.0
+                self.cmd_msg.linear.x = 4.0
                 self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z = 6.0  # Control mode
+                self.cmd_msg.linear.z = 4.0
 
             # If left trigger is active
             elif joy_msg.buttons[6]:
                 # No ctl_ref msg published!
                 return
 
-            # If left joy pushed
             elif(joy_msg.buttons[10]):
-                # Template for a custom mode
                 self.cmd_msg.linear.x  = 4.8
                 self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z  = 1.0 # Control mode
+                self.cmd_msg.linear.z  = 1.0
             
             elif(joy_msg.buttons[11]):
-                # Template for a custom mode
                 self.cmd_msg.linear.x  = 5.4
                 self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z  = 1.0 # Control mode
+                self.cmd_msg.linear.z  = 1.0
 
             # If right joy pushed
-            #elif(joy_msg.buttons[10]):
-            #    # Template for a custom mode
-            #    self.cmd_msg.linear.x  = 6.0
-            #    self.cmd_msg.angular.z = 0.0
-            #    self.cmd_msg.linear.z  = 1.0 # Control mode
 
-            # If bottom left-right arrow is active
             elif(joy_msg.axes[4]):
-                # Template for a custom mode
                 self.cmd_msg.linear.x  = 0.0
                 self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z  = 0.0 # Control mode
+                self.cmd_msg.linear.z  = 0.0
 
-            # If top - bottom arrow is active
             elif(joy_msg.axes[5]):
-                # Template for a custom mode
+                # Reset Encoder
                 self.cmd_msg.linear.x  = 0.0
                 self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z  = 0.0 # Control mode
+                self.cmd_msg.linear.z  = 6.0
 
 
 

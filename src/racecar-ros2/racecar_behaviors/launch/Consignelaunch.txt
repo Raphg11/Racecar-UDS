@@ -1,0 +1,27 @@
+Terminal 1
+
+pkill -9 -f gz
+cd $HOME/ros2_ws
+colcon build --packages-select racecar_behaviors
+source install/local_setup.bash
+ros2 launch racecar_gazebo simulation.launch.py world:=tunnel_genie use_joy:=false
+
+Terminal 2
+
+source $HOME/ros2_ws/install/local_setup.bash
+ros2 launch racecar_navigation slam.launch.py localization:=true database_path:=$HOME/tunnel_genie.db use_sim_time:=true
+
+Terminal 3
+
+source $HOME/ros2_ws/install/local_setup.bash
+ros2 launch racecar_navigation rviz.launch.py
+
+Terminal 4 (si record)
+
+source $HOME/ros2_ws/install/local_setup.bash
+ros2 bag record -o equipe## /clock /tf /tf_static /racecar/scan /racecar/odometry/filtered /racecar/cmd_vel /racecar/status /racecar/camera/image_raw /image_detections
+
+Terminal 5
+
+source $HOME/ros2_ws/install/local_setup.bash
+ros2 launch racecar_behaviors behaviors.launch.py

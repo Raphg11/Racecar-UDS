@@ -61,6 +61,9 @@ const float pos_ki     = 1.0;
 const float pos_ei_sat = 10000.0;
 const float vel_filter_omega = 7.0f;
 
+const float vel_k2 = 8.242f;
+const float vel_ubar = 4.20f;
+
 // Comparison targets [us]
 const unsigned long period_ctl_us      = 2000;    // 500 Hz internal PID loop
 const unsigned long period_com_us      = 20000;   // 50 Hz ROS communication
@@ -107,7 +110,6 @@ float pos_now = 0;
 float vel_now = 0;
 float vel_old = 0;
 
-// belm2371 a modifié
 float pos_old = 0;
 
 float vel_error_int = 0;
@@ -324,7 +326,6 @@ const unsigned long baud_rate = 115200;
 // Controller One tick
 ///////////////////////////////////////////////////////////////////
 
-// A faire APP2 !!!!!!!!!!!!!!!!
 void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
 {
     ///////////////////////////////////////////////
@@ -350,8 +351,8 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
     // TODO: VOUS DEVEZ COMPLETEZ LA DERIVEE FILTRE ICI
     float vel_raw = (enc_now - enc_old) * tick2m / dt_ctl_ms * 1000.0f;
     float dt = dt_ctl_ms * 0.001f;
-    float alpha   = filter_rc / (filter_rc + dt);       // TODO
-    float vel_fil = alpha * vel_old + (1.0f - alpha) * vel_raw; // Filter TODO
+    float alpha   = filter_rc / (filter_rc + dt);
+    float vel_fil = alpha * vel_old + (1.0f - alpha) * vel_raw;
 
     // Propulsion Controllers
 
@@ -390,19 +391,13 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
 
         vel_error     = vel_ref - vel_fil;
 
-        // intégrale
         vel_error_int += vel_error * dt;
 
-        // Saturation
         if (vel_error_int > 1000.0f) vel_error_int = 1000.0f;
         if (vel_error_int < -1000.0f) vel_error_int = -1000.0f;
 
-        // Dérivée
         float vel_error_ddt = (vel_fil - vel_old) / dt;
 
-        // =====================================================
-        // PI vitesse
-        // =====================================================
 
         float vel_cmd_raw =
             vel_kp * vel_error
@@ -410,17 +405,9 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
             - vel_kd * vel_error_ddt;
 
 
-        // =====================================================
-        // Filtre passe-bas du premier ordre
-        //
-        // F(s) = omega_f / (s + omega_f)
-        //
-        // tau_f = 1 / omega_f
-        // =====================================================
 
         float tau_f = 1.0f / vel_filter_omega;
 
-        // Discrétisation avec le vrai dt mesuré
         float alpha_cmd = tau_f / (tau_f + dt);
 
         vel_cmd_filtered =
@@ -428,7 +415,6 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
             + (1.0f - alpha_cmd) * vel_cmd_raw;
 
 
-        // Commande envoyée au moteur
         dri_cmd = vel_cmd_filtered;
 
         dri_pwm = cmd2pwm(dri_cmd);
@@ -445,18 +431,17 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
         // TODO: VOUS DEVEZ COMPLETEZ LE CONTROLLEUR SUIVANT
         pos_ref       = dri_ref;
 
-        pos_error     = pos_ref - pos_now; // TODO
+        pos_error     = pos_ref - pos_now;
 
-        pos_error_int += pos_error * dt; // TODO
+        pos_error_int += pos_error * dt;
         
-        //Anti-windup saturation
         if (pos_error_int > pos_ei_sat) pos_error_int = pos_ei_sat;
         if (pos_error_int < -pos_ei_sat) pos_error_int = -pos_ei_sat;
 
-        pos_error_ddt = (pos_now - pos_old) / dt; // TODO
+        pos_error_ddt = (pos_now - pos_old) / dt;
 
 
-        dri_cmd = pos_kp * pos_error + pos_ki * pos_error_int - pos_kd * pos_error_ddt; // TODO
+        dri_cmd = pos_kp * pos_error + pos_ki * pos_error_int - pos_kd * pos_error_ddt;
 
         dri_pwm = cmd2pwm(dri_cmd);
 
@@ -476,6 +461,15 @@ void ctl(float dt_ctl_ms) // [ms] measured control delta since the last tick
         pos_error_int = 0;
 
         dri_pwm = pwm_zer_dri;
+    }
+    else if (ctl_mode == 5)
+    {
+
+        float vel_ref   = dri_ref;            
+        float vel_error = vel_ref - vel_fil;  
+        
+        dri_cmd = vel_ubar + vel_k2 * vel_error;
+        dri_pwm = cmd2pwm(dri_cmd);
     }
     ////////////////////////////////////////////////////////
     else

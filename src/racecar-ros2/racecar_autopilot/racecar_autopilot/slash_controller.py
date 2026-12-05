@@ -28,24 +28,21 @@ class SlashController(Node):
         self.dt = 0.05
         self.timer = self.create_timer(self.dt, self.timed_controller)
 
+        # Parameters
 
         # Controller
-        self.declare_parameter("steering_offset", 0.0)
-        self.declare_parameter("y_sign", 1.0)
-        self.declare_parameter("theta_sign", -1.0)
-        self.steering_offset = 0.0
+        self.steering_offset = 0.0  # To adjust according to the vehicle
         self.y_sign = 1.0
         self.theta_sign = -1.0
         self.max_steering = 0.52
-
-        self.declare_parameter("use_integral", False)
         self.use_integral = False
 
+        # TODO: test on real racecar to validate
+        # Design offline, paste here. Shapes must match the x you assemble below.
         self.params_autopilot = {
             "K": np.array([0.316, 0.538]),
             "ubar": 0.0
         }
-
 
         self.params_autopilot_I = {
             "K": np.array([0.490, 0.628, 0.224]),
@@ -89,11 +86,6 @@ class SlashController(Node):
     #######################################
     def timed_controller(self):
 
-        self.steering_offset = self.get_parameter("steering_offset").value
-        self.y_sign = self.get_parameter("y_sign").value
-        self.theta_sign = self.get_parameter("theta_sign").value
-        self.use_integral = self.get_parameter("use_integral").value
-
         if self.high_level_mode != 3:
             self.z_y = 0.0
         if self.high_level_mode != 4:
@@ -133,15 +125,37 @@ class SlashController(Node):
                 self.arduino_mode = 3
                 self.steering_cmd = self.steering_ref + self.steering_offset
 
+            # ----------------------------------------------------------
+            # TODO: test on real racecar to validate
+            # APP4 — catalog of signals available
+            #
+            # 1. Measurements (last value received)
+            #    self.position       encoder, longitudinal position [m]
+            #    self.velocity       encoder, longitudinal speed [m/s]
+            #    self.laser_y        lidar, lateral position [m]
+            #    self.laser_theta    lidar, heading [rad]
+            #    self.laser_dy_fill  filtered dy/dt [m/s]
+            #
+            # 2. References (from ctl_ref)
+            #    self.propulsion_ref  longitudinal ref (speed or position,
+            #                         depends on the high-level joystick mode)
+            #    self.steering_ref    steering / lateral ref
+            #
+            # 3. Controllable actions — two channels; meaning depends on
+            #    arduino_mode
+            #    u[0]  propulsion
+            #          arduino_mode == 1 → open-loop voltage V [V]
+            #          arduino_mode == 2 → closed-loop velocity setpoint
+            #          arduino_mode == 3 → closed-loop position setpoint
+            #    u[1]  steering δ  (steering_offset is added after the policy)
+            #    self.arduino_mode  is a choice you must set below (1 / 2 / 3)
+            # ----------------------------------------------------------
 
             elif self.high_level_mode == 3:
+                # Autopilot (high-level mode 3)
 
                 #########################################################
-
-
-
-
-                
+                # TODO: complètez — assemblage de x, r et arduino_mode
 
                 x1 = np.array([
                     self.y_sign * self.laser_y,
@@ -166,8 +180,10 @@ class SlashController(Node):
                 #########################################################
 
             elif self.high_level_mode == 4:
+                # Parking (high-level mode 4)
 
                 #########################################################
+                # TODO: complètez — assemblage de x, r et arduino_mode
 
                 x = np.array([[self.position],
                               [self.y_sign * self.laser_y],
@@ -194,15 +210,10 @@ class SlashController(Node):
                                                   self.max_steering)) + self.steering_offset
                 self.arduino_mode = 2
 
-                self.get_logger().info(
-                    f"[parking] pos={self.position:+.3f}/{self.propulsion_ref:+.2f} m  "
-                    f"y={x[1, 0]:+.3f} m  theta={x[2, 0]:+.3f} rad  "
-                    f"v_cmd={self.propulsion_cmd:+.2f} m/s  delta={self.steering_cmd:+.3f} rad  "
-                    f"arrive={self.parking_arrive}",
-                    throttle_duration_sec=0.5,
-                )
+                #########################################################
 
             elif self.high_level_mode == 5:
+                # Template for custom controllers
                 self.steering_cmd = 0 + self.steering_offset
                 self.propulsion_cmd = 0
                 self.arduino_mode = 0  # Mode ??? on arduino
@@ -245,7 +256,6 @@ class SlashController(Node):
 
         return u
 
-    #######################################
     def ctl_autopilot_I(self, x, r, params=None):
 
         params = self.params_autopilot_I if params is None else params
@@ -262,6 +272,7 @@ class SlashController(Node):
 
         return delta
 
+    #######################################
     def ctl_parking(self, x, r, t=0, params=None):
 
         params = self.params_parking if params is None else params

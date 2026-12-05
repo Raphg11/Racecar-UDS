@@ -32,8 +32,6 @@ class ArduinoCommunicationNode : public rclcpp::Node
     {
         port = this->declare_parameter<std::string>("serial_port", port);
 
-        RCLCPP_INFO(this->get_logger(), "Connecting to Arduino on port: %s", port.c_str());
-
         my_serialp = new serial::Serial(
             port, baud, serial::Timeout::simpleTimeout(1000)); // start serial com with arduino
         std::this_thread::sleep_for(std::chrono::seconds(2));  // wait for 2 seconds to let it
@@ -146,8 +144,6 @@ class ArduinoCommunicationNode : public rclcpp::Node
 
             size_t start = msgbuffer.rfind('<');
             if (start == std::string::npos || msgbuffer.empty() || msgbuffer.back() != '>') {
-                RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-                                     "Trame Arduino incomplete ignoree");
                 return;
             }
             std::string frame = msgbuffer.substr(start + 1, msgbuffer.size() - start - 2);
@@ -155,15 +151,11 @@ class ArduinoCommunicationNode : public rclcpp::Node
             // parse the message between Id and message parts
             int nbMsgs = parseMsg(&frame[0], msgids, msgs);
             if (nbMsgs < 1 || msgs[0] == nullptr) {
-                RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-                                     "Trame Arduino invalide ignoree");
                 return;
             }
 
             size_t hexLen = strlen(msgs[0]);
             if (hexLen < 2 || hexLen % 2 != 0 || hexLen / 2 > MAX_MSG_LEN) {
-                RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-                                     "Longueur de trame Arduino invalide ignoree");
                 return;
             }
 

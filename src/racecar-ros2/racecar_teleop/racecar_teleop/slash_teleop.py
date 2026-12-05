@@ -29,9 +29,12 @@ class Teleop(Node):
         # Always create subscribers last
         self.sub_joy = self.create_subscription(Joy, "joy", self.joy_callback, 1)
 
+    #######################################
 
     def joy_callback(self, joy_msg):
         """ """
+        # TODO: vérifier le mode de la manette (D ou X) avec « ros2 topic echo /joy ».
+        # Les indices ci-dessous supposent le mode D (DirectInput), comme le README.
         min_axes = 5 if self.ps4 else 4
         if len(joy_msg.axes) < min_axes or len(joy_msg.buttons) < 7:
             if not self.joystickCompatibilityWarned:
@@ -42,40 +45,39 @@ class Teleop(Node):
             return
 
         self.joystickCompatibilityWarned = (
-            False
+            False  # reset in case we switch mode on the gamepad
         )
 
-        propulsion_user_input = joy_msg.axes[3]
-        steering_user_input = joy_msg.axes[0]
+        propulsion_user_input = joy_msg.axes[3]  # Up-down Right joystick
+        steering_user_input = joy_msg.axes[0]  # Left-right left joystick
 
         self.cmd_msg = Twist()
 
         # Software deadman switch
+        # If left button is active
         if joy_msg.buttons[4]:
 
+            # No button pressed (see below)
             # Closed-loop velocity, Open-loop steering, control mode = 0
 
+            # If right button is active
             if joy_msg.buttons[5]:
                 # Fully Open-Loop
-                self.cmd_msg.linear.x = propulsion_user_input * self.max_volt
+                self.cmd_msg.linear.x = propulsion_user_input * self.max_volt  # [volts]
                 self.cmd_msg.angular.z = steering_user_input * self.cmd2rad
-                self.cmd_msg.linear.z = 1.0
+                self.cmd_msg.linear.z = 1.0  # CtrlChoice
 
-            elif joy_msg.buttons[3]:
+            elif joy_msg.buttons[3]:  # L3 (mode D)
                 """
                 GRO501-1: closed-loop velocity fixed @ X m/s, open-loop
                 steering, where X is determined "on-site".
                 """
-                self.cmd_msg.linear.x = 1.5
+                self.cmd_msg.linear.x = 1.5  # m/s
                 self.cmd_msg.angular.z = steering_user_input * self.cmd2rad
-                self.cmd_msg.linear.z = 0.0
+                self.cmd_msg.linear.z = 0.0  # high-level mode
 
-            elif joy_msg.buttons[7]:
-                """
-                Mode lent (cartographie) : vitesse fixe de 0.4 m/s,
-                joystick droit vers le haut = avance, vers le bas = recule,
-                joystick gauche = braquage.
-                """
+            # If right trigger is active
+            elif joy_msg.buttons[7]:  # RT (mode D)
                 if propulsion_user_input > 0.2:
                     self.cmd_msg.linear.x = 0.4
                 elif propulsion_user_input < -0.2:
@@ -85,22 +87,29 @@ class Teleop(Node):
                 self.cmd_msg.angular.z = steering_user_input * self.cmd2rad
                 self.cmd_msg.linear.z = 0.0
 
+            # If button A is active
             elif joy_msg.buttons[1]:
-                self.cmd_msg.linear.x = propulsion_user_input * self.max_vel
-                self.cmd_msg.angular.z = steering_user_input
-                self.cmd_msg.linear.z = 3.0
+                # Closed-loop velocity, Closed-loop steering
+                self.cmd_msg.linear.x = propulsion_user_input * self.max_vel  # [m/s]
+                self.cmd_msg.angular.z = steering_user_input  # [m]
+                self.cmd_msg.linear.z = 3.0  # Control mode
 
+            # If button x is active
             elif joy_msg.buttons[0]:
-                self.cmd_msg.linear.x = 2.0
-                self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z = 3.0
+                # Autopilot at a fixed 2 m/s, zero lateral ref (same high-level mode as A)
+                self.cmd_msg.linear.x = 2.0  # [m/s]
+                self.cmd_msg.angular.z = 0.0  # [m]
+                self.cmd_msg.linear.z = 3.0  # Control mode
 
+            # If button B is active
             elif joy_msg.buttons[2]:
                 self.cmd_msg.linear.x = 4.0
                 self.cmd_msg.angular.z = 0.0
                 self.cmd_msg.linear.z = 4.0
 
+            # If left trigger is active
             elif joy_msg.buttons[6]:
+                # No ctl_ref msg published!
                 return
 
             elif(joy_msg.buttons[10]):
@@ -113,6 +122,7 @@ class Teleop(Node):
                 self.cmd_msg.angular.z = 0.0
                 self.cmd_msg.linear.z  = 1.0
 
+            # If right joy pushed
 
             elif(joy_msg.axes[4]):
                 self.cmd_msg.linear.x  = 0.0
@@ -123,7 +133,7 @@ class Teleop(Node):
                 # Reset Encoder
                 self.cmd_msg.linear.x  = 0.0
                 self.cmd_msg.angular.z = 0.0
-                self.cmd_msg.linear.z  = 6.0  # Control mode
+                self.cmd_msg.linear.z  = 6.0
 
 
 
@@ -131,9 +141,9 @@ class Teleop(Node):
             # No active button
             else:
                 # Closed-loop velocity, Open-loop steering
-                self.cmd_msg.linear.x = propulsion_user_input * self.max_vel
+                self.cmd_msg.linear.x = propulsion_user_input * self.max_vel  # [m/s]
                 self.cmd_msg.angular.z = steering_user_input * self.cmd2rad
-                self.cmd_msg.linear.z = 0.0
+                self.cmd_msg.linear.z = 0.0  # Control mode
 
         # Deadman is un-pressed
         else:

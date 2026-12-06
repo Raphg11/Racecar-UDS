@@ -10,7 +10,10 @@ from launch.launch_context import LaunchContext
 
 
 def launch_setup(context: LaunchContext, *args, **kwargs):
+    # Declare launch arguments
     prefix = LaunchConfiguration("prefix").perform(context)
+    # problematique = LaunchConfiguration("problematique").perform(context)  # NOTE: Unused.
+    # navigation = LaunchConfiguration("navigation").perform(context)  # NOTE: Unused.
     min_area = LaunchConfiguration("min_area").perform(context)
 
     path_following_node = Node(
@@ -110,6 +113,7 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
         launch_arguments={"prefix": prefix, "min_area": min_area}.items(),
     )
 
+    # Return nodes
     return [
         obstacle_detector_node,
         final_stop_node,
@@ -124,10 +128,28 @@ def launch_setup(context: LaunchContext, *args, **kwargs):
 
 
 def generate_launch_description():
+    # Declare launch arguments
+    prefix_arg = DeclareLaunchArgument(
+        "prefix", default_value="racecar", description="Namespace"
+    )
+    problematique_arg = DeclareLaunchArgument(
+        "problematique", default_value="false", choices=["true", "false"]
+    )  # NOTE: Unused.
+    navigation_arg = DeclareLaunchArgument(
+        "navigation", default_value="false", choices=["true", "false"]
+    )  # NOTE: Unused.
+    # uturn_x_arg = DeclareLaunchArgument("uturn_x", default_value="999")  # NOTE: Unused.
+    # uturn_y_arg = DeclareLaunchArgument("uturn_y", default_value="999")  # NOTE: Unused.
+    # fixed_frame_id_arg = DeclareLaunchArgument("fixed_frame_id", default_value="odom")  # NOTE: Unused.
+    min_area_arg = DeclareLaunchArgument("min_area", default_value="40")
+
+    # Add nodes to launch description
     return LaunchDescription(
         [
-            DeclareLaunchArgument("prefix", default_value="racecar"),
-            DeclareLaunchArgument("min_area", default_value="40"),
+            prefix_arg,
+            problematique_arg,
+            navigation_arg,
+            min_area_arg,
             OpaqueFunction(function=launch_setup),
         ]
     )

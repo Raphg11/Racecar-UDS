@@ -238,7 +238,7 @@ class GoalPlanner(Node):
 
         if self.depart is None:
             self.depart = (x, y)
-        if math.hypot(x - UTURN_X, y - UTURN_Y) < 0.5:
+        if math.hypot(x - UTURN_X, y - UTURN_Y) < 0.3:
             self.aller = False
         if self.aller:
             but_x = UTURN_X

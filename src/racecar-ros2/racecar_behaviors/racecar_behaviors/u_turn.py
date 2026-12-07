@@ -15,7 +15,7 @@ class UTurn(Node):
         super().__init__('u_turn')
         self.point_x = UTURN_X
         self.point_y = UTURN_Y
-        self.rayon = 0.5
+        self.rayon = 0.3
         self.rayon_bloque = 2.5
         self.duree_sans_progres = 15.0
         self.meilleure_distance = None

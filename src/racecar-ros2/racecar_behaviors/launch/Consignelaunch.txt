@@ -1,3 +1,91 @@
+VRAI ROBOT
+
+ssh racecar@192.168.137.110
+cd ~/ros2_ws/src/Racecar-UDS
+git pull
+cd ~/ros2_ws
+colcon build
+source install/local_setup.bash
+
+
+1. Cartographie (si pas de carte)
+
+Terminal 1
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch racecar_bringup GRO830.launch.py
+
+Terminal 2
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch foxglove_bridge foxglove_bridge_launch.xml
+
+Terminal 3
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch racecar_navigation slam.launch.py localization:=false database_path:=$HOME/ros2_ws/src/Racecar-UDS/maps/circuit5.db
+
+rouler le circuit avec LB + RT, revenir au depart, ctrl+c dans le terminal 3
+
+rtabmap-recovery ~/ros2_ws/src/Racecar-UDS/maps/circuit5.db
+rtabmap-info ~/ros2_ws/src/Racecar-UDS/maps/circuit5.db
+
+
+2. Localisation
+
+Terminal 1
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch racecar_bringup GRO830.launch.py
+
+Terminal 2 (avant rtabmap)
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch foxglove_bridge foxglove_bridge_launch.xml
+
+Terminal 3
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch racecar_navigation slam.launch.py localization:=true database_path:=$HOME/ros2_ws/src/Racecar-UDS/maps/circuit4.db
+
+foxglove : ws://192.168.137.110:8765, layout foxglove_mission.json
+si le robot est pas au depart : pose estimate
+
+
+3. Point de demi-tour (une fois par carte)
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 topic echo /clicked_point
+
+mettre x et y dans UTURN_X et UTURN_Y de behavior_utils.py
+
+cd ~/ros2_ws
+colcon build --packages-select racecar_behaviors
+
+
+4. Mission
+
+Terminal 4
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 launch racecar_behaviors behaviors.launch.py
+
+Terminal 5 (si record)
+
+source ~/ros2_ws/install/local_setup.bash
+ros2 bag record -o equipe11 /tf /tf_static /racecar/scan /racecar/odometry/filtered /racecar/cmd_vel /racecar/status /racecar/camera/image_raw /image_detections
+
+LB + LT pour partir
+
+
+5. Resultats
+
+cat ~/rapport_debris/report.txt
+scp -r racecar@192.168.137.110:~/rapport_debris .
+
+
+SIMULATION
+
 Terminal 1
 
 pkill -9 -f gz
@@ -16,12 +104,7 @@ Terminal 3
 source $HOME/ros2_ws/install/local_setup.bash
 ros2 launch racecar_navigation rviz.launch.py
 
-Terminal 4 (si record)
-
-source $HOME/ros2_ws/install/local_setup.bash
-ros2 bag record -o equipe## /clock /tf /tf_static /racecar/scan /racecar/odometry/filtered /racecar/cmd_vel /racecar/status /racecar/camera/image_raw /image_detections
-
-Terminal 5
+Terminal 4
 
 source $HOME/ros2_ws/install/local_setup.bash
 ros2 launch racecar_behaviors behaviors.launch.py

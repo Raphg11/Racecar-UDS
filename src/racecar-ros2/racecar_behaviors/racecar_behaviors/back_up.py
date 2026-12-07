@@ -13,12 +13,16 @@ class BackUp(Node):
         super().__init__('back_up')
         self.duree_bloque = 0.5
         self.duree_recul = 2.0
+        self.duree_avance = 1.5
+        self.duree_rebloque = 10.0
         self.vitesse = 0.3
         self.max_steering = 0.52
 
         self.debut_bloque = None
         self.debut_recul = None
-        self.braquage = 0.0
+        self.debut_avance = None
+        self.fin_manoeuvre = None
+        self.sens = 1.0
         self.braquage_voulu = 0.0
 
         self.cmd_vel_pub = self.create_publisher(Twist, 'cmd_vel', 1)
@@ -54,16 +58,28 @@ class BackUp(Node):
     def scan_callback(self, msg):
         temps = temps_du_scan(msg)
         self.temps = temps
-        derriere = espace_devant_derriere(msg)[1]
+        devant, derriere = espace_devant_derriere(msg)
 
         if self.debut_recul is not None:
             if temps - self.debut_recul > self.duree_recul or derriere < 0.75:
                 self.debut_recul = None
-                self.debut_bloque = None
+                self.debut_avance = temps
                 return
             twist = Twist()
             twist.linear.x = -self.vitesse
-            twist.angular.z = self.braquage
+            twist.angular.z = -self.sens * self.max_steering
+            self.cmd_vel_pub.publish(twist)
+            return
+
+        if self.debut_avance is not None:
+            if temps - self.debut_avance > self.duree_avance or devant < 0.85:
+                self.debut_avance = None
+                self.debut_bloque = None
+                self.fin_manoeuvre = temps
+                return
+            twist = Twist()
+            twist.linear.x = self.vitesse
+            twist.angular.z = self.sens * self.max_steering
             self.cmd_vel_pub.publish(twist)
             return
 
@@ -77,13 +93,14 @@ class BackUp(Node):
             return
 
         if temps - self.debut_bloque > self.duree_bloque:
-            if self.braquage_voulu > 0.05:
-                sens = 1.0
+            if self.fin_manoeuvre is not None and temps - self.fin_manoeuvre < self.duree_rebloque:
+                self.sens = -self.sens
+            elif self.braquage_voulu > 0.05:
+                self.sens = 1.0
             elif self.braquage_voulu < -0.05:
-                sens = -1.0
+                self.sens = -1.0
             else:
-                sens = self.cote_le_plus_libre(msg)
-            self.braquage = -sens * self.max_steering
+                self.sens = self.cote_le_plus_libre(msg)
             self.debut_recul = temps
 
 

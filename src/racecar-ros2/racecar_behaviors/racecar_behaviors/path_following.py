@@ -17,6 +17,8 @@ class PathFollowing(Node):
         self.max_steering = 0.52
         self.L = 0.325
         self.distance_visee = 1.2
+        self.distance_contourner = 1.3
+        self.vitesse_contourner = 0.3
         self.chemin = []
         self.recule = False
 
@@ -66,7 +68,15 @@ class PathFollowing(Node):
         braquage = limiter(braquage, -self.max_steering, self.max_steering)
 
         derriere = espace_devant_derriere(msg)[1]
+        devant = espace_devant_derriere(msg, 0.2)[0]
         vitesse = self.max_speed
+
+        if devant < self.distance_contourner:
+            vitesse = self.vitesse_contourner
+            if braquage >= 0:
+                braquage = self.max_steering
+            else:
+                braquage = -self.max_steering
 
         if abs(angle) > math.radians(100):
             self.recule = True

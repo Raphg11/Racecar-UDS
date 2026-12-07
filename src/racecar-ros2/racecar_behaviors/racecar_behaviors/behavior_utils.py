@@ -1,8 +1,8 @@
 import math
 from rclpy.time import Time
 
-UTURN_X = 1.82
-UTURN_Y = -1.73
+UTURN_X = 5.38
+UTURN_Y = 0.72
 
 
 def angle_normalise(angle):

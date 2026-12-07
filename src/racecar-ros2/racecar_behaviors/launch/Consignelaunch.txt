@@ -8,7 +8,7 @@ colcon build
 source install/local_setup.bash
 
 
-1. Cartographie (si pas de carte)
+1. Cartographie
 
 Terminal 1
 
@@ -38,7 +38,7 @@ Terminal 1
 source ~/ros2_ws/install/local_setup.bash
 ros2 launch racecar_bringup GRO830.launch.py
 
-Terminal 2 (avant rtabmap)
+Terminal 2
 
 source ~/ros2_ws/install/local_setup.bash
 ros2 launch foxglove_bridge foxglove_bridge_launch.xml
@@ -70,7 +70,7 @@ Terminal 4
 source ~/ros2_ws/install/local_setup.bash
 ros2 launch racecar_behaviors behaviors.launch.py
 
-Terminal 5 (si record)
+Terminal 5
 
 source ~/ros2_ws/install/local_setup.bash
 ros2 bag record -o equipe11 /tf /tf_static /racecar/scan /racecar/odometry/filtered /racecar/cmd_vel /racecar/status /racecar/camera/image_raw /image_detections

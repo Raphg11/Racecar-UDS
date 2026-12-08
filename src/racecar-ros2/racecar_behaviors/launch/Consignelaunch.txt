@@ -83,6 +83,10 @@ LB + LT pour partir
 cat ~/rapport_debris/report.txt
 scp -r racecar@192.168.137.110:~/rapport_debris .
 
+ls ~/rapport_debris
+
+code ~/rapport_debris/carte_debris.png
+code ~/rapport_debris/debris_*.png ~/rapport_debris/trajet_*.bmp
 
 SIMULATION
 

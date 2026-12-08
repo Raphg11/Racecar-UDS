@@ -75,6 +75,8 @@ Terminal 5
 source ~/ros2_ws/install/local_setup.bash
 ros2 bag record -o equipe11 /tf /tf_static /racecar/scan /racecar/odometry/filtered /racecar/cmd_vel /racecar/status /racecar/camera/image_raw /image_detections
 
+scp -r racecar@192.168.137.110:~/equipe11
+
 LB + LT pour partir
 
 
